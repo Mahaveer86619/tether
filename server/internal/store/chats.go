@@ -154,6 +154,54 @@ func (s *Store) ChatNotes(chat string) ([]*v1.ChatNote, error) {
 	return out, rows.Err()
 }
 
+// ChatLinks returns a chat's sessions, oldest link first.
+func (s *Store) ChatLinks(chat string) ([]*v1.ChatLink, error) {
+	rows, err := s.db.Query(`SELECT session, role, linked_ms FROM chat_sessions WHERE chat = ? ORDER BY linked_ms, rowid`, chat)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*v1.ChatLink
+	for rows.Next() {
+		l := &v1.ChatLink{}
+		if err := rows.Scan(&l.Session, &l.Role, &l.LinkedMs); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+// FoldChat moves everything kept under chat from onto chat into, then removes
+// from, in one transaction. Where both hold the same row (a note kind, a
+// remote), into's is kept.
+func (s *Store) FoldChat(from, into string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, q := range []string{
+		`INSERT OR IGNORE INTO chat_sessions (chat, session, role, linked_ms) SELECT ?, session, role, linked_ms FROM chat_sessions WHERE chat = ?`,
+		`INSERT OR IGNORE INTO chat_messages (chat, session, item_id, role, text, ts_ms) SELECT ?, session, item_id, role, text, ts_ms FROM chat_messages WHERE chat = ?`,
+		`INSERT OR IGNORE INTO chat_notes (chat, kind, value, updated_ms) SELECT ?, kind, value, updated_ms FROM chat_notes WHERE chat = ?`,
+		`INSERT OR IGNORE INTO chat_remote (chat, repo, branch, source_node, source_cwd, mirror_node, mirror_cwd, state, error, synced_ms)
+			SELECT ?, repo, branch, source_node, source_cwd, mirror_node, mirror_cwd, state, error, synced_ms FROM chat_remote WHERE chat = ?`,
+		`UPDATE notifications SET chat = ? WHERE chat = ?`,
+	} {
+		if _, err := tx.Exec(q, into, from); err != nil {
+			return err
+		}
+	}
+	for _, q := range []string{`DELETE FROM chat_sessions WHERE chat = ?`, `DELETE FROM chat_messages WHERE chat = ?`, `DELETE FROM chat_notes WHERE chat = ?`,
+		`DELETE FROM chat_remote WHERE chat = ?`, `DELETE FROM chats WHERE id = ?`} {
+		if _, err := tx.Exec(q, from); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // SetLinkRole changes how a session is said to have joined a chat.
 func (s *Store) SetLinkRole(chat, session, role string) error {
 	_, err := s.db.Exec(`UPDATE chat_sessions SET role = ? WHERE chat = ? AND session = ?`, role, chat, session)

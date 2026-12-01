@@ -312,6 +312,13 @@ func migrate(db *sql.DB, path string) error {
 
 func (s *Store) Close() error { return s.db.Close() }
 
+// Backup writes a consistent copy of the database to path, which must not
+// exist yet.
+func (s *Store) Backup(path string) error {
+	_, err := s.db.Exec(`VACUUM INTO '` + strings.ReplaceAll(path, "'", "''") + `'`)
+	return err
+}
+
 func (s *Store) PutSession(info *v1.SessionInfo) error {
 	b, err := proto.Marshal(info)
 	if err != nil {

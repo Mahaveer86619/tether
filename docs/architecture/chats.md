@@ -28,6 +28,16 @@ The hub tells sessions which chat they're in through Claude Code's `--append-sys
 
 A new chat is named from its first message: the first line or sentence, without markdown or "please / can you", cut at a word to 60 characters. The user can rename it (`title_by_user`); the title job then leaves it alone. Clearing the name hands it back to the job. A chat made from an existing session keeps the session's title.
 
+Names are unique among an owner's chats, ignoring case, until workspaces scope them. A name the user gives that is taken is refused (`name_taken`, 409); a derived one gets the first free ` (2)`, ` (3)`.
+
+Restarting, moving, rewinding or handing off never makes a chat: each adds a session to the same one and makes it active. The hub names those sessions after the chat. Until Claude names a session, an agent reports the start of its first prompt as its title, which for these sessions is a prompt the hub wrote ("This continues an earlier conversation…", "My message is long…"); the hub keeps its own title over such a one.
+
+## Merging chats
+
+`tetherctl chats merge` (`POST /api/v1/chats/merge`, admin only) repairs what older hubs left: an owner's chats with the same name in the same folder are folded into the oldest, and sessions titled with a hub-written prompt get their chat's title back (or, outside a chat, a title from the long message they were sent). Scratch chats are never folded. Folding moves the links, messages, notes, remote sync, notifications, project filing, limit waits and shares; the active session is a live one, else the one that moved last.
+
+Without `--apply` it only prints the plan. With it, the hub first copies its database to `<data dir>/backups/hub-<time>-pre-chat-merge.db`. A second run finds nothing to do.
+
 ## Targets
 
 Where a chat runs is its `ChatTarget`: a node and folder, or `scratch` (a fresh folder on the hub's machine). The mode says how it was chosen:

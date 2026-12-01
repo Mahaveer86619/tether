@@ -163,6 +163,15 @@ var mcpTools = []mcpTool{
 		call: (*Hub).mcpCreateChat,
 	},
 	{
+		Name:        "list_chats",
+		Description: "Hub-owned chats, newest first: id, title, target, and the chat's sessions oldest first with how each joined and which one is active. A restart, cost reset or move adds a session to the same chat.",
+		InputSchema: schema(nil, map[string]string{
+			"archived": "boolean: include archived chats",
+			"limit":    "integer: at most this many (default 20)",
+		}),
+		call: (*Hub).mcpListChats,
+	},
+	{
 		Name:        "list_profiles",
 		Description: "The core engine profiles a chat may use: id, kind, command, capabilities, context window and whether it is a free tier. Ranking and budgets are owned by core, not by the caller.",
 		InputSchema: schema(nil, nil),
@@ -532,6 +541,35 @@ func (h *Hub) mcpCreateChat(caller identity, args map[string]any) (string, error
 		return "", opErr(err)
 	}
 	return "Created chat " + c.Id + " with lead session " + c.ActiveSession + " on " + c.Target.Node + ". Clients reattach to this chat; they do not start a new lead.", nil
+}
+
+func (h *Hub) mcpListChats(caller identity, args map[string]any) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	archived, limit := args["archived"] == true, num(args, "limit", 20)
+	out := []map[string]any{}
+	for _, c := range h.chatList(caller) {
+		if len(out) == limit {
+			break
+		}
+		if c.Archived && !archived {
+			continue
+		}
+		var sessions []map[string]any
+		for _, l := range c.Sessions {
+			m := map[string]any{"id": l.Session, "role": l.Role, "active": l.Session == c.ActiveSession}
+			if s := h.sessions[l.Session]; s != nil {
+				m["node"], m["state"] = s.Node, stateName(s.State)
+			}
+			sessions = append(sessions, m)
+		}
+		out = append(out, map[string]any{
+			"id": c.Id, "title": c.Title, "target": c.GetTarget().GetNode() + ":" + c.GetTarget().GetCwd(),
+			"active_session": c.ActiveSession, "sessions": sessions, "archived": c.Archived,
+			"updated": time.UnixMilli(c.UpdatedMs).Format(time.RFC3339),
+		})
+	}
+	return jsonText(out)
 }
 
 func (h *Hub) mcpListProfiles(_ identity, _ map[string]any) (string, error) {

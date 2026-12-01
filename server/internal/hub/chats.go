@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -133,6 +134,9 @@ func (h *Hub) createChat(who identity, cc *v1.CreateChat, from string) (*v1.Chat
 			return proto.Clone(existing).(*v1.Chat), nil
 		}
 		c.Title, c.TitleByUser = firstNonEmpty(strings.TrimSpace(cc.Title), s.Title), cc.Title != ""
+		if err := h.nameChat(c); err != nil {
+			return nil, err
+		}
 		c.Profile = firstNonEmpty(s.Profile, cc.Profile, mainProfileID)
 		c.Mode = firstNonEmpty(cc.Mode, s.TaskRole, "main")
 		c.Target = &v1.ChatTarget{Mode: targetManual, Node: s.Node, Cwd: s.Cwd, Scratch: s.Scratch, State: targetResolved, Reason: "where the session ran"}
@@ -159,6 +163,9 @@ func (h *Hub) createChat(who identity, cc *v1.CreateChat, from string) (*v1.Chat
 	c.Title, c.TitleByUser = strings.TrimSpace(cc.Title), strings.TrimSpace(cc.Title) != ""
 	if c.Title == "" {
 		c.Title = autoTitle(cc.Prompt)
+	}
+	if err := h.nameChat(c); err != nil {
+		return nil, err
 	}
 	cs := &v1.CreateSession{Node: target.Node, Cwd: target.Cwd, Scratch: target.Scratch, Prompt: cc.Prompt,
 		Model: cc.Model, Capability: cc.Capability, PermissionMode: cc.PermissionMode, Attachments: cc.Attachments,
@@ -201,9 +208,12 @@ func (h *Hub) updateChat(id string, u *v1.UpdateChat) (*v1.Chat, *opError) {
 		return nil, errChatNotFound
 	}
 	if u.Title != nil {
-		title := strings.TrimSpace(*u.Title)
+		title := clip(strings.TrimSpace(*u.Title), 120)
+		if h.titleTaken(h.chatOwner(c), title, c.Id) {
+			return nil, errChatNameTaken
+		}
 		c.TitleByUser = title != ""
-		c.Title = clip(title, 120)
+		c.Title = title
 	}
 	if u.Archived != nil {
 		c.Archived = *u.Archived
@@ -756,9 +766,23 @@ func titleJob(h *Hub, c *v1.Chat, msgs []*v1.ChatMessage) *v1.ChatNote {
 	// Only a title this job made is replaced: not the user's, and not the
 	// one a session already had when it became a chat.
 	if !c.TitleByUser && (c.Title == "" || c.Title == h.chatNote(c.Id, "title")) {
-		c.Title = title
+		c.Title = h.uniqueTitle(h.chatOwner(c), title, c.Id)
+		return &v1.ChatNote{Value: c.Title}
 	}
 	return &v1.ChatNote{Value: title}
+}
+
+// nameChat refuses a name the user gave that another chat has, and numbers
+// a derived one. Caller holds h.mu.
+func (h *Hub) nameChat(c *v1.Chat) *opError {
+	if c.TitleByUser {
+		if h.titleTaken(h.chatOwner(c), c.Title, c.Id) {
+			return errChatNameTaken
+		}
+		return nil
+	}
+	c.Title = h.uniqueTitle(h.chatOwner(c), c.Title, c.Id)
+	return nil
 }
 
 func (h *Hub) chatNote(chat, kind string) string {
@@ -780,13 +804,54 @@ func (h *Hub) noteTitle(chat, title string) {
 	}
 }
 
+var errChatNameTaken = &opError{"name_taken", "another chat already has that name", http.StatusConflict}
+
+// titleTaken says whether another of owner's chats has title. Names are
+// unique per owner until workspaces scope them. Caller holds h.mu.
+func (h *Hub) titleTaken(owner, title, except string) bool {
+	key := strings.ToLower(strings.TrimSpace(title))
+	if key == "" {
+		return false
+	}
+	for _, c := range h.chats {
+		if c.Id != except && h.chatOwner(c) == owner && strings.ToLower(strings.TrimSpace(c.Title)) == key {
+			return true
+		}
+	}
+	return false
+}
+
+// uniqueTitle is title, or title with the first free " (n)" after it.
+// Caller holds h.mu.
+func (h *Hub) uniqueTitle(owner, title, except string) string {
+	if !h.titleTaken(owner, title, except) {
+		return title
+	}
+	for n := 2; ; n++ {
+		if t := title + " (" + strconv.Itoa(n) + ")"; !h.titleTaken(owner, t, except) {
+			return t
+		}
+	}
+}
+
+// hubPreamble says whether a title is only the start of a prompt the hub
+// wrote, which an agent reports as the title until Claude names the session.
+func hubPreamble(title string) bool {
+	for _, p := range []string{longNotePrefix, carryMoved, carryRewound, carryHandoff} {
+		if strings.HasPrefix(title, p) {
+			return true
+		}
+	}
+	return false
+}
+
 var titleFiller = []string{"please ", "can you ", "could you ", "would you ", "hey ", "hi ", "hello ", "so ", "ok ", "okay ", "i want you to ", "i need you to ", "help me "}
 
 // autoTitle makes a short title from a first message: its first line or
 // sentence, without markdown or politeness, cut at a word.
 func autoTitle(text string) string {
 	text = strings.TrimSpace(text)
-	if strings.HasPrefix(text, "My message is long, so it is in the attached file") {
+	if strings.HasPrefix(text, longNotePrefix) {
 		return "Long message"
 	}
 	line := ""
@@ -887,6 +952,7 @@ func (h *Hub) chatRoutes(mux *http.ServeMux) {
 		return h.chatFiles(r.PathValue("id"), r)
 	}))
 	h.deskRoutes(mux)
+	h.chatMergeRoute(mux)
 	mux.HandleFunc("GET /api/v1/targets", h.api(func(r *http.Request) (proto.Message, *opError) {
 		return h.targetSuggestions(userOf(r), r.URL.Query().Get("prompt")), nil
 	}))

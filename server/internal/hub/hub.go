@@ -847,6 +847,9 @@ func (h *Hub) mergeSession(in *v1.SessionInfo) {
 	if cur != nil {
 		in.Todos, in.LastCostUsd = cur.Todos, cur.LastCostUsd
 		in.Title = firstNonEmpty(in.Title, cur.Title)
+		if hubPreamble(in.Title) && cur.Title != "" {
+			in.Title = cur.Title
+		}
 		in.Cwd = firstNonEmpty(in.Cwd, cur.Cwd)
 		in.GitBranch = firstNonEmpty(in.GitBranch, cur.GitBranch)
 		in.Model = firstNonEmpty(in.Model, cur.Model)

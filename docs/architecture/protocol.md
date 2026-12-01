@@ -82,7 +82,8 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 | `GET /api/v1/codebases/{id}/snapshots` | | `SnapshotList`, newest first |
 | `GET /api/v1/chats` | | `ChatList`, newest first. Also in `Welcome.chats`, and pushed as `chat` frames when one changes. See [chats.md](chats.md). |
 | `POST /api/v1/chats` | `CreateChat {prompt, target, attachments, model, capability, permissionMode, title, clientId, profile, mode}` or `{session}` | `Chat`. Starts the chat's first session where `target` says (or makes a chat of an existing session). In v1 this is the canonical hub-owned creation path for every client: `profile` names a core agent profile, `mode` is `main` or `subagent`, and `capability` lets core pick a model. |
-| `PATCH /api/v1/chats/{id}` | `UpdateChat {title?, archived?}` | `Chat`. An empty title hands naming back to the title job. |
+| `PATCH /api/v1/chats/{id}` | `UpdateChat {title?, archived?}` | `Chat`. An empty title hands naming back to the title job. A name another of the owner's chats has is refused with `name_taken` 409. |
+| `POST /api/v1/chats/merge?apply=true` | | Admin only. Plain JSON `{applied, backup, groups:[{title, keep, fold, active, sessions}], titles:[{session, from, to}]}`. Without `apply`, only says what it would do. See [chats.md](chats.md#merging-chats). |
 | `POST /api/v1/chats/{id}/messages` | `SendMessage {text, attachments, clientId}` | `Ack {session}`: the active session, or a new one at the chat's target if that one is gone. |
 | `POST /api/v1/chats/{id}/target` | `SetChatTarget {target, move, text}` | `Chat`. With `move`, the conversation carries over to a new session there. |
 | `POST /api/v1/chats/{id}/links` | `LinkSession {session, role, unlink}` | `Chat` |
@@ -104,7 +105,7 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 
 Agents also use the `SyncProject` command and its `SyncResult` frame (push the folder to the hub's repository, or pull it; see [remote-projects.md](../plans/remote-projects.md)), and `POST /api/v1/codebases/found` (`FoundCodebases`, what a scan of the workspace roots found), `POST /api/v1/codebases/{id}/manifest` (a `SnapshotManifest`; answers `MissingBlobs`), `PUT /api/v1/blobs/{sha}` (one file, checked against its hash), `POST /api/v1/codebases/{id}/snapshots` (records the snapshot), `POST /api/v1/codebases/{id}/error`, and `PUT /api/v1/codebases/{id}/env` (`EnvFiles`, sealed into the vault). To restore, the hub machine's agent reads `GET /api/v1/snapshots/{id}/manifest`, `GET /api/v1/blobs/{sha}` and `GET /api/v1/codebases/{id}/env/files`; the last one only answers requests from the hub's own machine.
 
-Errors are an `Error {code, message}` body with a matching status: `unauthorized` 401, `invalid_code` 401, `invalid` 400, `unknown_model` 400, `unknown_profile` 400, `quota_exhausted` 503, `not_found` 404, `terminal_active` 409, `busy` 409, `rate_limited` 429, `node_offline` 503.
+Errors are an `Error {code, message}` body with a matching status: `unauthorized` 401, `invalid_code` 401, `invalid` 400, `unknown_model` 400, `unknown_profile` 400, `quota_exhausted` 503, `not_found` 404, `name_taken` 409, `terminal_active` 409, `busy` 409, `rate_limited` 429, `node_offline` 503.
 
 ## Core-owned routing
 
@@ -123,6 +124,7 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 | `token_status` | The caller's shared budgets, quota states, privacy notes, last decision and recent usage events. |
 | `budget_set` | Admin only: change rank, budget, enabled flag or quota state for every device. |
 | `create_chat` | Start a hub-owned chat: `mode` (`main`/`subagent`), `profile`, `model`, `capability`, target and first prompt. |
+| `list_chats` | The caller's chats, each with its sessions oldest first, how each joined, and which one is active. |
 | `delegate_task` | Start a bounded sub-agent in an existing chat; accepts the same profile/model/capability choices. |
 | `wait_for_subagents`, `collect_results`, `cancel_task` | Wait for, gather or stop delegated work without touching the main session. |
 

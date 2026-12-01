@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -27,7 +28,9 @@ import (
 const usage = `usage: tetherctl [-hub URL] <command> [args]
 
 commands:
-  chats                                       list hub-owned chats
+  chats                                       list hub-owned chats, each with its sessions (* active)
+  chats merge [-apply]                        fold same-name chats in one folder and restore session
+                                              titles; a dry run unless -apply (the hub backs up first)
   chat [-node N] [-cwd DIR] [-profile P] [-mode M] [-model M] [-capability C] [-title T] <prompt>
                                               start a chat at the hub, no app needed
   chat-send <chat> <message>                  continue a chat through the hub
@@ -68,7 +71,7 @@ func main() {
 	args := flag.Args()[1:]
 	switch flag.Arg(0) {
 	case "chats":
-		err = c.chats()
+		err = c.chats(args)
 	case "chat":
 		err = c.startChat(args, *hubURL)
 	case "chat-send":
@@ -420,10 +423,17 @@ func restBody(hubURL, method, path string, in, out proto.Message) error {
 	return protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal(reply, out)
 }
 
-func (c *ctl) chats() error {
+func (c *ctl) chats(args []string) error {
+	if len(args) > 0 && args[0] == "merge" {
+		return mergeChats(c.hubURL(), args[1:])
+	}
 	list := &v1.ChatList{}
 	if err := rest(c.hubURL(), "GET", "/chats", list); err != nil {
 		return err
+	}
+	sessions := map[string]*v1.SessionInfo{}
+	for _, s := range c.welcome.Sessions {
+		sessions[s.Id] = s
 	}
 	for _, ch := range list.Chats {
 		where := ""
@@ -433,7 +443,78 @@ func (c *ctl) chats() error {
 				where += ":" + ch.Target.Cwd
 			}
 		}
-		fmt.Printf("%s  %-28s %-32s %s  %s\n", ch.Id[:8], ch.Title, where, ch.ActiveSession[:min(8, len(ch.ActiveSession))], ago(ch.UpdatedMs))
+		fmt.Printf("%s  %-28s %-32s %s\n", ch.Id[:8], ch.Title, where, ago(ch.UpdatedMs))
+		for _, l := range ch.Sessions {
+			mark, state, node := " ", "gone", ""
+			if l.Session == ch.ActiveSession {
+				mark = "*"
+			}
+			if s := sessions[l.Session]; s != nil {
+				state, node = stateName(s.State), s.Node
+			}
+			fmt.Printf("  %s %s  %-9s %-10s %s\n", mark, l.Session[:min(8, len(l.Session))], l.Role, node, state)
+		}
+	}
+	return nil
+}
+
+// mergeChats asks the hub to fold same-name chats and restore session titles;
+// see docs/architecture/chats.md#merging-chats.
+func mergeChats(hubURL string, args []string) error {
+	fs := flag.NewFlagSet("chats merge", flag.ExitOnError)
+	apply := fs.Bool("apply", false, "make the changes; without it, only print the plan")
+	_ = fs.Parse(args)
+	path := "/chats/merge"
+	if *apply {
+		path += "?apply=true"
+	}
+	req, err := http.NewRequest("POST", wire.HTTPBase(hubURL)+"/api/v1"+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("TETHER_TOKEN"))
+	resp, err := wire.HTTPClient(os.Getenv("TETHER_HUB_FINGERPRINT")).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: %s", resp.Status, body)
+	}
+	var m struct {
+		Applied bool   `json:"applied"`
+		Backup  string `json:"backup"`
+		Groups  []struct {
+			Title    string   `json:"title"`
+			Keep     string   `json:"keep"`
+			Fold     []string `json:"fold"`
+			Active   string   `json:"active"`
+			Sessions int      `json:"sessions"`
+		} `json:"groups"`
+		Titles []struct {
+			Session string `json:"session"`
+			From    string `json:"from"`
+			To      string `json:"to"`
+		} `json:"titles"`
+	}
+	if err := json.Unmarshal(body, &m); err != nil {
+		return err
+	}
+	if len(m.Groups) == 0 && len(m.Titles) == 0 {
+		fmt.Println("nothing to merge")
+		return nil
+	}
+	for _, g := range m.Groups {
+		fmt.Printf("fold %d chat(s) into %s %q: %s, %d sessions, active %s\n", len(g.Fold), g.Keep[:min(8, len(g.Keep))], g.Title, strings.Join(g.Fold, ", "), g.Sessions, g.Active)
+	}
+	for _, t := range m.Titles {
+		fmt.Printf("retitle %s %q -> %q\n", t.Session[:min(8, len(t.Session))], t.From, t.To)
+	}
+	if m.Applied {
+		fmt.Println("applied; backup at", m.Backup)
+	} else {
+		fmt.Println("dry run; pass -apply to make these changes")
 	}
 	return nil
 }
