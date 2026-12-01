@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -118,9 +119,14 @@ type Hub struct {
 	keyOnce      sync.Once
 	linkKey      []byte
 
+	// The last background tailscale read; see registry.go.
 	tsMu     sync.Mutex
 	tsStatus *tailnet.Status
 	tsAt     time.Time
+	tsErr    string
+
+	seenSaved map[string]int64 // node -> the last-seen time last written to the store
+	runCtx    atomic.Pointer[context.Context]
 
 	sent        map[string][]sentMsg         // session -> messages sent through the hub
 	keptSources map[string]map[string]string // session -> item -> source, across a rebuild
@@ -189,6 +195,7 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		jobs:         map[string]*v1.Job{},
 		jobLogs:      map[string][]string{},
 		jobNodes:     map[string]bool{},
+		seenSaved:    map[string]int64{},
 	}
 	devices, err := st.Devices()
 	if err != nil {
@@ -208,7 +215,8 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		return nil, err
 	}
 	for _, n := range nodes {
-		n.Online, n.RunningSessions = false, 0
+		setState(n, v1.NodeState_NODE_STATE_OFFLINE)
+		n.RunningSessions = 0
 		h.nodes[n.Node] = n
 	}
 	sessions, err := st.Sessions()
@@ -277,6 +285,8 @@ func (h *Hub) Run(ctx context.Context) {
 	go h.backupLoop(ctx)
 	go h.updateLoop(ctx)
 	go h.historyLoop(ctx)
+	go h.tailnetLoop(ctx)
+	h.runCtx.Store(&ctx)
 	t := time.NewTicker(flushInterval)
 	defer t.Stop()
 	for {
@@ -714,8 +724,10 @@ func (h *Hub) serveAgent(conn *wire.Conn, st *v1.NodeStatus, device, ip string) 
 	h.agents[node] = conn
 	h.agentDevices[node] = device
 	h.agentIPs[node] = ip
-	st.Online, st.LastSeenMs = true, time.Now().UnixMilli()
+	st.LastSeenMs = time.Now().UnixMilli()
+	setState(st, v1.NodeState_NODE_STATE_CATCHING_UP)
 	h.putNode(st)
+	h.catchUp(node, conn)
 	h.scanRoots(node)
 	h.requestHistory(node)
 	for s, set := range h.subs {
@@ -734,7 +746,8 @@ func (h *Hub) serveAgent(conn *wire.Conn, st *v1.NodeStatus, device, ip string) 
 		delete(h.agents, node)
 		if n := h.nodes[node]; n != nil {
 			n = proto.Clone(n).(*v1.NodeStatus)
-			n.Online, n.RunningSessions, n.LastSeenMs = false, 0, time.Now().UnixMilli()
+			n.RunningSessions, n.LastSeenMs = 0, time.Now().UnixMilli()
+			setState(n, v1.NodeState_NODE_STATE_OFFLINE)
 			h.putNode(n)
 		}
 		h.dropNode(node)
@@ -835,8 +848,10 @@ func (h *Hub) onAgent(node string, f *v1.Frame) {
 		h.noteHistorySynced(node, b.HistorySynced.AtMs)
 	case *v1.Frame_NodeStatus:
 		st := b.NodeStatus
-		st.Node, st.Online, st.LastSeenMs = node, true, time.Now().UnixMilli()
+		st.Node, st.LastSeenMs, st.State = node, time.Now().UnixMilli(), v1.NodeState_NODE_STATE_UNSPECIFIED
 		h.putNode(st)
+	case *v1.Frame_Heartbeat:
+		h.noteHeartbeat(node)
 	}
 }
 
@@ -1147,14 +1162,30 @@ func (h *Hub) putNode(st *v1.NodeStatus) {
 	} else if old := h.nodes[st.Node]; old != nil {
 		st.Ip = old.Ip
 	}
-	// Agents don't report it; the hub keeps it across their updates.
-	if old := h.nodes[st.Node]; old != nil && st.HistorySyncedMs == 0 {
-		st.HistorySyncedMs = old.HistorySyncedMs
+	// Agents don't report these; the hub keeps them across their updates.
+	old := h.nodes[st.Node]
+	if old != nil {
+		if st.HistorySyncedMs == 0 {
+			st.HistorySyncedMs = old.HistorySyncedMs
+		}
+		st.TailnetName = firstNonEmpty(st.TailnetName, old.TailnetName)
 	}
+	if st.State == v1.NodeState_NODE_STATE_UNSPECIFIED {
+		switch {
+		case !st.Online:
+			st.State = v1.NodeState_NODE_STATE_OFFLINE
+		case old != nil && old.State == v1.NodeState_NODE_STATE_CATCHING_UP:
+			st.State = old.State
+		default:
+			st.State = v1.NodeState_NODE_STATE_ONLINE
+		}
+	}
+	setState(st, st.State)
 	h.nodes[st.Node] = st
 	if err := h.store.PutNode(st); err != nil {
 		h.log.Error("store node", "node", st.Node, "err", err)
 	}
+	h.seenSaved[st.Node] = st.LastSeenMs
 	h.broadcast(&v1.Frame{Body: &v1.Frame_NodeStatus{NodeStatus: proto.Clone(st).(*v1.NodeStatus)}})
 	if st.Online {
 		h.maybeUpdateAgent(st.Node)

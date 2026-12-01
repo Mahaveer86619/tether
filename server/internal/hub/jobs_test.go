@@ -277,7 +277,7 @@ func TestAServerJobLinksToItsMachineOnTheTailnet(t *testing.T) {
 		return []byte(`{"Self":{"DNSName":"hub.example.ts.net.","TailscaleIPs":["100.64.0.1"]},"Peer":{}}`), nil
 	}
 	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
-	h.ownDevice("")
+	h.readTailnet(context.Background())
 	code, body := call(t, srv, "POST", "/api/v1/jobs", "secret", `{"node":"desk","cwd":"/w","command":"npm run dev","port":5173}`)
 	if code != 200 {
 		t.Fatalf("start: %d %s", code, body)

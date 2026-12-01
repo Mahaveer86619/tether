@@ -15,6 +15,23 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
+@$core.Deprecated('Use nodeStateDescriptor instead')
+const NodeState$json = {
+  '1': 'NodeState',
+  '2': [
+    {'1': 'NODE_STATE_UNSPECIFIED', '2': 0},
+    {'1': 'NODE_STATE_ONLINE', '2': 1},
+    {'1': 'NODE_STATE_OFFLINE', '2': 2},
+    {'1': 'NODE_STATE_CATCHING_UP', '2': 3},
+  ],
+};
+
+/// Descriptor for `NodeState`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List nodeStateDescriptor = $convert.base64Decode(
+    'CglOb2RlU3RhdGUSGgoWTk9ERV9TVEFURV9VTlNQRUNJRklFRBAAEhUKEU5PREVfU1RBVEVfT0'
+    '5MSU5FEAESFgoSTk9ERV9TVEFURV9PRkZMSU5FEAISGgoWTk9ERV9TVEFURV9DQVRDSElOR19V'
+    'UBAD');
+
 @$core.Deprecated('Use sessionStateDescriptor instead')
 const SessionState$json = {
   '1': 'SessionState',
@@ -543,6 +560,15 @@ const NodeStatus$json = {
     },
     {'1': 'memory_bytes', '3': 14, '4': 1, '5': 3, '10': 'memoryBytes'},
     {'1': 'cpus', '3': 15, '4': 1, '5': 5, '10': 'cpus'},
+    {
+      '1': 'state',
+      '3': 16,
+      '4': 1,
+      '5': 14,
+      '6': '.tether.v1.NodeState',
+      '10': 'state'
+    },
+    {'1': 'tailnet_name', '3': 17, '4': 1, '5': 9, '10': 'tailnetName'},
     {'1': 'owner', '3': 20, '4': 1, '5': 9, '10': 'owner'},
     {
       '1': 'grants',
@@ -573,9 +599,11 @@ final $typed_data.Uint8List nodeStatusDescriptor = $convert.base64Decode(
     '9yeV9zeW5jZWRfbXMYCiABKANSD2hpc3RvcnlTeW5jZWRNcxIiCgxjYXBhYmlsaXRpZXMYCyAD'
     'KAlSDGNhcGFiaWxpdGllcxIuCgZjaGVja3MYDCADKAsyFi50ZXRoZXIudjEuRG9jdG9yQ2hlY2'
     'tSBmNoZWNrcxIiCgRncHVzGA0gAygLMg4udGV0aGVyLnYxLkdwdVIEZ3B1cxIhCgxtZW1vcnlf'
-    'Ynl0ZXMYDiABKANSC21lbW9yeUJ5dGVzEhIKBGNwdXMYDyABKAVSBGNwdXMSFAoFb3duZXIYFC'
-    'ABKAlSBW93bmVyEi4KBmdyYW50cxgVIAMoCzIWLnRldGhlci52MS5EZXZpY2VHcmFudFIGZ3Jh'
-    'bnRzEisKBXNsb3RzGBYgAygLMhUudGV0aGVyLnYxLkRldmljZVNsb3RSBXNsb3Rz');
+    'Ynl0ZXMYDiABKANSC21lbW9yeUJ5dGVzEhIKBGNwdXMYDyABKAVSBGNwdXMSKgoFc3RhdGUYEC'
+    'ABKA4yFC50ZXRoZXIudjEuTm9kZVN0YXRlUgVzdGF0ZRIhCgx0YWlsbmV0X25hbWUYESABKAlS'
+    'C3RhaWxuZXROYW1lEhQKBW93bmVyGBQgASgJUgVvd25lchIuCgZncmFudHMYFSADKAsyFi50ZX'
+    'RoZXIudjEuRGV2aWNlR3JhbnRSBmdyYW50cxIrCgVzbG90cxgWIAMoCzIVLnRldGhlci52MS5E'
+    'ZXZpY2VTbG90UgVzbG90cw==');
 
 @$core.Deprecated('Use gpuDescriptor instead')
 const Gpu$json = {
@@ -2410,6 +2438,14 @@ const TailnetDevice$json = {
     {'1': 'node', '3': 7, '4': 1, '5': 9, '10': 'node'},
     {'1': 'clients', '3': 8, '4': 3, '5': 9, '10': 'clients'},
     {'1': 'last_seen_ms', '3': 9, '4': 1, '5': 3, '10': 'lastSeenMs'},
+    {
+      '1': 'state',
+      '3': 10,
+      '4': 1,
+      '5': 14,
+      '6': '.tether.v1.NodeState',
+      '10': 'state'
+    },
   ],
 };
 
@@ -2418,7 +2454,8 @@ final $typed_data.Uint8List tailnetDeviceDescriptor = $convert.base64Decode(
     'Cg1UYWlsbmV0RGV2aWNlEhIKBG5hbWUYASABKAlSBG5hbWUSGgoIaG9zdG5hbWUYAiABKAlSCG'
     'hvc3RuYW1lEg4KAm9zGAMgASgJUgJvcxIWCgZvbmxpbmUYBCABKAhSBm9ubGluZRIQCgNpcHMY'
     'BSADKAlSA2lwcxISCgRzZWxmGAYgASgIUgRzZWxmEhIKBG5vZGUYByABKAlSBG5vZGUSGAoHY2'
-    'xpZW50cxgIIAMoCVIHY2xpZW50cxIgCgxsYXN0X3NlZW5fbXMYCSABKANSCmxhc3RTZWVuTXM=');
+    'xpZW50cxgIIAMoCVIHY2xpZW50cxIgCgxsYXN0X3NlZW5fbXMYCSABKANSCmxhc3RTZWVuTXMS'
+    'KgoFc3RhdGUYCiABKA4yFC50ZXRoZXIudjEuTm9kZVN0YXRlUgVzdGF0ZQ==');
 
 @$core.Deprecated('Use tailnetDescriptor instead')
 const Tailnet$json = {

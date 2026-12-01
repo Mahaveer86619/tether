@@ -206,10 +206,13 @@ func (c *ctl) resolve(prefix string) (*v1.SessionInfo, error) {
 func (c *ctl) nodes() error {
 	for _, n := range c.welcome.Nodes {
 		state := "offline"
-		if n.Online {
+		switch {
+		case n.State == v1.NodeState_NODE_STATE_CATCHING_UP:
+			state = "catching-up"
+		case n.Online:
 			state = "online"
 		}
-		fmt.Printf("%-16s %-8s %-8s claude %-10s running %d\n", n.Node, state, n.Os, n.ClaudeVersion, n.RunningSessions)
+		fmt.Printf("%-16s %-11s %-8s claude %-10s running %d  seen %s\n", n.Node, state, n.Os, n.ClaudeVersion, n.RunningSessions, ago(n.LastSeenMs))
 	}
 	return nil
 }

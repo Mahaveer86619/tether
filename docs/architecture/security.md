@@ -15,7 +15,7 @@ Tether lets a phone run commands on your machines through Claude. These rules ke
   - With `-tls` it serves a self-signed certificate, kept next to its database. Pairing codes carry its SHA-256, and the apps and agents pin it: no other certificate is accepted, and there's no "trust this certificate?" prompt.
   - `-tls-cert`/`-tls-key` use a certificate from a CA instead.
 - **Tailnet trust (`-trust-tailnet`):** apps and agents connecting from a machine owned by the same Tailscale user as the hub's machine get in without a token.
-  - The hub matches the connection's address against `tailscale status`, cached for 30 s. Tailscale drops 100.x traffic that didn't arrive over the tailnet interface, so the address can't be spoofed from the LAN.
+  - The hub matches the connection's address against its last `tailscale status` read, taken in the background every 5 minutes and after each pairing; until the first read, nobody gets in this way. Tailscale drops 100.x traffic that didn't arrive over the tailnet interface, so the address can't be spoofed from the LAN.
   - Machines shared into the tailnet by other users still need a token or a pairing code.
   - Trusted machines are revoked through Tailscale (remove the machine), not in Tether.
 

@@ -73,7 +73,7 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 | `PUT` / `DELETE /api/v1/workspaces` | `WorkspaceRoot {node, path}` | `Workspaces`. Adds or removes a root. |
 | `GET /api/v1/usage` | | `UsageSummary`: each node's plan limits (`PlanUsage`) and tokens for the last 5 hours, today and 7 days; the week's sessions, most tokens first |
 | `PUT /api/v1/preferences` | `Preferences {themeMode, palette, accent}` | `Ack`. App settings shared by every client; sent to all of them as a `preferences` frame, and included in `Welcome`. |
-| `GET /api/v1/tailnet` | | `Tailnet {devices, error}`. Every machine in the hub's `tailscale status`, with the Tether node and apps connected from it. |
+| `GET /api/v1/tailnet` | | `Tailnet {devices, error}`. The device registry: every node the caller may see with its `state` and last-seen from heartbeats, placed on its machine from the hub's last background `tailscale status` read, with the apps connected from it; the admin also sees the tailnet's other machines. No request reads Tailscale. See [devices.md](devices.md). |
 | `DELETE /api/v1/devices/{id}` | | `Ack`. Revokes the device and closes its connections. |
 | `GET /api/v1/pages?session=` | | `PageList`: pages sessions made under `.tether/pages/<name>/`, newest first, each with a 7-day signed `url` to its `index.html` |
 | `GET /p/{session}/{name}/{exp}/{sig}/{file}` | | The page's newest version of that file. No token: the signature is the credential. Served with `Content-Security-Policy: sandbox …`, so the page runs as an opaque origin. |

@@ -50,6 +50,7 @@ func TestTailnetShowsWhatRunsOnEachMachine(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	h.readTailnet(ctx)
 	_, body := call(t, srv, "GET", "/api/v1/tailnet", "secret", "")
 	tn := &v1.Tailnet{}
 	if err := protojson.Unmarshal([]byte(body), tn); err != nil || len(tn.Devices) != 3 {
@@ -99,15 +100,17 @@ func TestTrustedTailnetLetsOwnMachinesInWithoutAToken(t *testing.T) {
 	h.cfg.TrustTailnet = true
 	owner := `{"Self": {"UserID": 1, "DNSName": "minipc.ts.net.", "TailscaleIPs": ["100.64.0.1"]},
 		"Peer": {"a": {"UserID": %d, "DNSName": "laptop.ts.net.", "TailscaleIPs": ["127.0.0.1"]}}}`
+	if status, _ := call(t, srv, "GET", "/api/v1/state", "", ""); status != 401 {
+		t.Fatalf("before the hub has read tailscale status, nobody gets in this way; got %d", status)
+	}
 	h.cfg.TailscaleStatus = func(context.Context) ([]byte, error) { return []byte(fmt.Sprintf(owner, 1)), nil }
+	h.readTailnet(context.Background())
 	if status, _ := call(t, srv, "GET", "/api/v1/state", "", ""); status != 200 {
 		t.Fatalf("the owner's own machine should get in without a token, got %d", status)
 	}
 
-	h.tsMu.Lock()
-	h.tsStatus = nil // forget the cached status
-	h.tsMu.Unlock()
 	h.cfg.TailscaleStatus = func(context.Context) ([]byte, error) { return []byte(fmt.Sprintf(owner, 2)), nil }
+	h.readTailnet(context.Background())
 	if status, _ := call(t, srv, "GET", "/api/v1/state", "", ""); status != 401 {
 		t.Fatalf("someone else's machine needs a token, got %d", status)
 	}

@@ -194,9 +194,8 @@ func (h *Hub) routes(mux *http.ServeMux) {
 		}
 		return ackOf("", h.setPreferences(p))
 	}))
-	// Reading tailscale status takes a moment, so this runs outside the hub lock.
-	mux.HandleFunc("GET /api/v1/tailnet", h.authed(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, h.tailnet(r.Context()))
+	mux.HandleFunc("GET /api/v1/tailnet", h.api(func(r *http.Request) (proto.Message, *opError) {
+		return h.registry(userOf(r)), nil
 	}))
 	mux.HandleFunc("GET /api/v1/devices", h.api(func(r *http.Request) (proto.Message, *opError) {
 		return h.deviceList(userOf(r)), nil

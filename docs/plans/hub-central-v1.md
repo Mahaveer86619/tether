@@ -82,7 +82,7 @@ As of 2026-12-01. Tracked in the GitHub milestone `v1: hub-central`.
 | Step | Issue | State |
 |---|---|---|
 | 1 Chats own sessions, merge command | #49 | in review on `feat/hub-central-v1`; run `tetherctl chats merge -apply` on the hub after deploy |
-| 2 Heartbeat device registry | #50 | not started |
+| 2 Heartbeat device registry | #50 | in review on `feat/hub-central-v1`; see [devices.md](../architecture/devices.md) |
 | 3 Workspace object | #51 | not started |
 | 4 Sync and offline catch-up | #52 | not started |
 | 5 One-command installers | #53 | not started |

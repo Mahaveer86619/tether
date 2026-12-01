@@ -39,6 +39,7 @@ Node nodeFromPb(pb.NodeStatus n) => Node(
             ),
       ],
       slots: [for (final s in n.slots) deviceSlotFromPb(s)],
+      catchingUp: n.state == pb.NodeState.NODE_STATE_CATCHING_UP,
     );
 
 DeviceSlot deviceSlotFromPb(pb.DeviceSlot s) => DeviceSlot(

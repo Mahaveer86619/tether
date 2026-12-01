@@ -14,6 +14,34 @@ import 'dart:core' as $core;
 
 import 'package:protobuf/protobuf.dart' as $pb;
 
+class NodeState extends $pb.ProtobufEnum {
+  static const NodeState NODE_STATE_UNSPECIFIED =
+      NodeState._(0, _omitEnumNames ? '' : 'NODE_STATE_UNSPECIFIED');
+  static const NodeState NODE_STATE_ONLINE =
+      NodeState._(1, _omitEnumNames ? '' : 'NODE_STATE_ONLINE');
+  static const NodeState NODE_STATE_OFFLINE =
+      NodeState._(2, _omitEnumNames ? '' : 'NODE_STATE_OFFLINE');
+
+  /// Connected, and still bringing the hub up to date with what changed
+  /// while it was away.
+  static const NodeState NODE_STATE_CATCHING_UP =
+      NodeState._(3, _omitEnumNames ? '' : 'NODE_STATE_CATCHING_UP');
+
+  static const $core.List<NodeState> values = <NodeState>[
+    NODE_STATE_UNSPECIFIED,
+    NODE_STATE_ONLINE,
+    NODE_STATE_OFFLINE,
+    NODE_STATE_CATCHING_UP,
+  ];
+
+  static final $core.List<NodeState?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static NodeState? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const NodeState._(super.value, super.name);
+}
+
 class SessionState extends $pb.ProtobufEnum {
   static const SessionState SESSION_STATE_UNSPECIFIED =
       SessionState._(0, _omitEnumNames ? '' : 'SESSION_STATE_UNSPECIFIED');

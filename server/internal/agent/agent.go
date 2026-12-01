@@ -36,6 +36,9 @@ const (
 	mirrorChunk    = 1 << 20
 	maxBackoff     = 30 * time.Second
 	stopGrace      = 5 * time.Second
+	// How often the agent tells the hub it is still there; the hub's
+	// device registry keeps last-seen from these.
+	heartbeatEvery = 15 * time.Second
 )
 
 type Config struct {
@@ -219,6 +222,7 @@ func (a *Agent) session(ctx context.Context) error {
 		case <-conn.Done():
 		}
 	}()
+	go heartbeat(conn, heartbeatEvery)
 	err = conn.Run(a.onFrame)
 
 	a.mu.Lock()
@@ -229,6 +233,24 @@ func (a *Agent) session(ctx context.Context) error {
 	}
 	a.mu.Unlock()
 	return err
+}
+
+// heartbeat sends a Heartbeat every interval until conn closes. Hubs before
+// the registry ignore it.
+func heartbeat(conn interface {
+	Send(*v1.Frame) bool
+	Done() <-chan struct{}
+}, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-conn.Done():
+			return
+		case <-t.C:
+			conn.Send(&v1.Frame{Body: &v1.Frame_Heartbeat{Heartbeat: &v1.Heartbeat{}}})
+		}
+	}
 }
 
 func (a *Agent) status() *v1.NodeStatus {

@@ -182,6 +182,9 @@ func (h *Hub) noteHistorySynced(node string, at int64) {
 	if n := h.nodes[node]; n != nil {
 		next := proto.Clone(n).(*v1.NodeStatus)
 		next.HistorySyncedMs = at
+		if next.State == v1.NodeState_NODE_STATE_CATCHING_UP {
+			setState(next, v1.NodeState_NODE_STATE_ONLINE)
+		}
 		h.putNode(next)
 	}
 }

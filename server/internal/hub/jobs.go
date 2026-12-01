@@ -425,9 +425,7 @@ func (h *Hub) nodeHost(node string) string {
 	if h.tsMu.TryLock() {
 		st := h.tsStatus
 		h.tsMu.Unlock()
-		if st == nil {
-			go h.ownDevice("")
-		} else {
+		if st != nil {
 			if st.Self != nil && local {
 				if name := strings.TrimSuffix(st.Self.DNSName, "."); name != "" {
 					return name

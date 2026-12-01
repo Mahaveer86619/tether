@@ -342,7 +342,9 @@ class DeviceCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   [
-                    node.online ? 'Online' : 'Offline${node.lastSeen != null ? ' · ${ago(node.lastSeen)}' : ''}',
+                    node.online
+                        ? (node.catchingUp ? 'Catching up' : 'Online')
+                        : 'Offline${node.lastSeen != null ? ' · ${ago(node.lastSeen)}' : ''}',
                     if (node.agentVersion.isNotEmpty) 'agent ${node.agentVersion}',
                     if (node.claudeVersion.isNotEmpty) 'Claude Code ${node.claudeVersion}',
                   ].join(' · '),

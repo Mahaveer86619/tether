@@ -453,7 +453,8 @@ func (h *Hub) mcpListNodes(caller identity, _ map[string]any) (string, error) {
 		if !h.can(caller, actView, objNode, n.Node) {
 			continue
 		}
-		m := map[string]any{"name": n.Node, "os": n.Os, "online": n.Online, "hub": n.Node == hub, "running_sessions": n.RunningSessions,
+		m := map[string]any{"name": n.Node, "os": n.Os, "online": n.Online, "state": strings.ToLower(strings.TrimPrefix(n.State.String(), "NODE_STATE_")),
+			"hub": n.Node == hub, "running_sessions": n.RunningSessions,
 			"claude": h.can(caller, actRunClaude, objNode, n.Node)}
 		if hw := hardwareText(n); hw != "" {
 			m["hardware"] = hw
