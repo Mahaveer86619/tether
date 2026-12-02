@@ -118,6 +118,10 @@ func (h *Hub) routes(mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("POST /api/v1/pair", h.pairHandler)
 	mux.HandleFunc("/mcp", h.serveMCP)
+	mux.HandleFunc("GET /llms.txt", h.authed(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, h.capabilityGuide(userOf(r)))
+	}))
 	mux.HandleFunc("POST /api/v1/artifacts", func(w http.ResponseWriter, r *http.Request) {
 		id, err := h.auth(r, true)
 		if err != nil {

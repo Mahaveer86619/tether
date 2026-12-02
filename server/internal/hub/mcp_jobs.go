@@ -2,6 +2,7 @@ package hub
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,7 +13,7 @@ var jobTools = []mcpTool{
 	{
 		Name: "start_job",
 		Description: "Start a job: a server, script or training run that a machine's agent runs and supervises, outside any session. " +
-			"It keeps running when this session ends. Returns the job id; follow it with job_status and job_logs.",
+			"It keeps running when this session ends. Returns the job id; follow it with wait_for_job, job_status and job_logs.",
 		InputSchema: schema([]string{"command", "cwd"}, map[string]string{
 			"command":      "string: the command, run by the machine's shell",
 			"cwd":          "string: the folder on that machine",
@@ -24,41 +25,73 @@ var jobTools = []mcpTool{
 			"secrets_from": "string: a sealed setup file of the project in cwd (e.g. .env) whose keys go into the job's environment",
 			"checkpoint":   "string: a command run before a stop so the job can save its state",
 		}),
-		call: (*Hub).mcpStartJob,
+		Example: `{"node":"desk","cwd":"/work/trainer","command":"python train.py","needs_gpu":true}`,
+		call:    (*Hub).mcpStartJob,
 	},
 	{
 		Name:        "job_status",
-		Description: "Jobs and their state (starting, running, paused, exited, failed, stopped, lost), exit code, error and address. Without id, every job.",
+		Description: "Show a job's state (queued, starting, running, paused, exited, failed, stopped, lost), exit code, end time, error, address and last log lines. Without id, shows every job.",
 		InputSchema: schema(nil, map[string]string{"id": "string: one job", "node": "string: only this machine's jobs"}),
+		Example:     `{"id":"a1b2c3"}`,
 		call:        (*Hub).mcpJobStatus,
 	},
 	{
 		Name:        "job_logs",
-		Description: "The last lines of a job's output.",
+		Description: "Read the last lines of a job's output.",
 		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: the job", "tail": "integer: how many lines (default 200, at most 2000)"}),
+		Example:     `{"id":"a1b2c3","tail":50}`,
 		call:        (*Hub).mcpJobLogs,
+	},
+	{
+		Name: "wait_for_job",
+		Description: "Wait for a job to finish: blocks until it leaves queued/starting/running/paused or the timeout, then returns its state, end time, exit code and last log lines. " +
+			"Use this instead of polling job_status.",
+		InputSchema: schema([]string{"id"}, map[string]string{
+			"id":              "string: the job id from start_job",
+			"timeout_seconds": "integer: give up after this long (default 300, at most 900)",
+			"tail":            "integer: log lines to include (default 20, at most 2000)",
+		}),
+		Example: `{"id":"a1b2c3","timeout_seconds":600}`,
+		call:    (*Hub).mcpWaitJob,
+	},
+	{
+		Name:        "wait_for_jobs",
+		Description: "Wait for several jobs at once: mode any returns when the first finishes, mode all (default) when every one has. Returns each job's state and last log lines.",
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"ids":             map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "the job ids from start_job"},
+				"mode":            map[string]any{"type": "string", "description": "any (return when one finishes) or all (default)"},
+				"timeout_seconds": map[string]any{"type": "integer", "description": "give up after this long (default 300, at most 900)"},
+				"tail":            map[string]any{"type": "integer", "description": "log lines to include per job (default 20, at most 2000)"},
+			},
+			"required": []string{"ids"},
+		},
+		Example: `{"ids":["a1b2c3","d4e5f6"],"mode":"any"}`,
+		call:    (*Hub).mcpWaitJobs,
 	},
 	{
 		Name:        "stop_job",
 		Description: "Stop a job: its checkpoint command first if it has one, then a polite signal, then a kill after a grace period. The job's child processes end with it.",
 		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: the job"}),
+		Example:     `{"id":"a1b2c3"}`,
 		call:        jobActionTool("stop"),
 	},
 	{
 		Name:        "pause_job",
 		Description: "Pause a job: every process of it is suspended. Its memory, and a GPU's, stays held, and network peers may time out. Resume with resume_job.",
 		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: the job"}),
+		Example:     `{"id":"a1b2c3"}`,
 		call:        jobActionTool("pause"),
 	},
 	{
 		Name:        "resume_job",
 		Description: "Resume a paused job.",
 		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: the job"}),
+		Example:     `{"id":"a1b2c3"}`,
 		call:        jobActionTool("resume"),
 	},
 }
-
-func init() { mcpTools = append(mcpTools, jobTools...) }
 
 func (h *Hub) mcpStartJob(caller identity, args map[string]any) (string, error) {
 	h.mu.Lock()
@@ -72,7 +105,7 @@ func (h *Hub) mcpStartJob(caller identity, args map[string]any) (string, error) 
 	if err != nil {
 		return "", opErr(err)
 	}
-	return fmt.Sprintf("Started job %s on %s. Check it with job_status and job_logs.", j.Id, j.Spec.Node), nil
+	return fmt.Sprintf("Started job %s on %s. Follow it with wait_for_job, job_status and job_logs.", j.Id, j.Spec.Node), nil
 }
 
 func (h *Hub) mcpJobStatus(caller identity, args map[string]any) (string, error) {
@@ -93,7 +126,7 @@ func (h *Hub) mcpJobStatus(caller identity, args map[string]any) (string, error)
 			m["started"] = time.UnixMilli(j.StartedMs).Format(time.RFC3339)
 		}
 		if j.EndedMs > 0 {
-			m["ended"], m["exit_code"] = time.UnixMilli(j.EndedMs).Format(time.RFC3339), j.ExitCode
+			m["ended"], m["ended_ms"], m["exit_code"] = time.UnixMilli(j.EndedMs).Format(time.RFC3339), j.EndedMs, j.ExitCode
 		}
 		if j.Error != "" {
 			m["error"] = j.Error
@@ -101,9 +134,20 @@ func (h *Hub) mcpJobStatus(caller identity, args map[string]any) (string, error)
 		if j.Address != "" {
 			m["address"] = j.Address
 		}
+		if !jobFinished(j.State) {
+			m["hint"] = "still " + jobStateName(j.State) + "; call wait_for_job, or check again in 30 seconds"
+		}
+		if id != "" {
+			if lines := h.jobLogs[j.Id]; len(lines) > 0 {
+				m["log_tail"] = slices.Clone(lines[max(0, len(lines)-20):])
+			}
+		}
 		out = append(out, m)
 	}
 	if len(out) == 0 {
+		if id != "" {
+			return "", fmt.Errorf("unknown job %s", id)
+		}
 		return "No jobs.", nil
 	}
 	return jsonText(out)
@@ -123,6 +167,155 @@ func (h *Hub) mcpJobLogs(caller identity, args map[string]any) (string, error) {
 		return "No output yet.", nil
 	}
 	return strings.Join(t.Lines, "\n"), nil
+}
+
+func (h *Hub) mcpWaitJob(caller identity, args map[string]any) (string, error) {
+	id := str(args, "id")
+	if id == "" {
+		return "", fmt.Errorf("wait_for_job needs the job id from start_job")
+	}
+	return h.waitJobs(caller, []string{id}, "all", args)
+}
+
+func (h *Hub) mcpWaitJobs(caller identity, args map[string]any) (string, error) {
+	ids := strList(args, "ids")
+	if len(ids) == 0 {
+		return "", fmt.Errorf("wait_for_jobs needs the job ids from start_job")
+	}
+	mode := firstNonEmpty(strings.ToLower(str(args, "mode")), "all")
+	if mode != "any" && mode != "all" {
+		return "", fmt.Errorf("mode must be any or all")
+	}
+	return h.waitJobs(caller, ids, mode, args)
+}
+
+// waitJobs blocks until mode is met or the timeout, then says where each job
+// is. A timeout is a result, not an error: the jobs are still running.
+func (h *Hub) waitJobs(caller identity, ids []string, mode string, args map[string]any) (string, error) {
+	timeout := time.Duration(min(num(args, "timeout_seconds", 300), mcpWaitMax)) * time.Second
+	tail := min(num(args, "tail", 20), jobLogLines)
+	deadline := time.Now().Add(timeout)
+	for {
+		h.mu.Lock()
+		found := make([]*v1.Job, 0, len(ids))
+		waiting := 0
+		for _, id := range ids {
+			if !h.can(caller, actView, objJob, id) {
+				h.mu.Unlock()
+				return "", fmt.Errorf("unknown job %s", id)
+			}
+			j := h.jobs[id]
+			if j == nil {
+				h.mu.Unlock()
+				return "", fmt.Errorf("unknown job %s", id)
+			}
+			found = append(found, j)
+			if !jobFinished(j.State) {
+				waiting++
+			}
+		}
+		done := mode == "any" && waiting < len(found) || mode == "all" && waiting == 0
+		remain := time.Until(deadline)
+		if done || remain <= 0 {
+			text := h.jobWaitText(found, tail, done, timeout)
+			h.mu.Unlock()
+			return text, nil
+		}
+		ch := h.jobCh
+		if ch == nil {
+			h.jobCh = make(chan struct{})
+			ch = h.jobCh
+		}
+		h.mu.Unlock()
+		timer := time.NewTimer(min(remain, mcpWaitPoll))
+		select {
+		case <-ch:
+		case <-timer.C:
+		}
+		timer.Stop()
+	}
+}
+
+// jobWaitText is what the wait tools return: each job's state and output,
+// then what to do next. Caller holds h.mu.
+func (h *Hub) jobWaitText(jobs []*v1.Job, tail int, done bool, timeout time.Duration) string {
+	var b strings.Builder
+	for _, j := range jobs {
+		b.WriteString(h.jobLines(j, tail))
+		b.WriteString("\n\n")
+	}
+	if done {
+		b.WriteString("Done waiting. Read job_logs for more output; job_status shows every job.")
+	} else {
+		fmt.Fprintf(&b, "The wait ran out after %s; anything unfinished keeps running. Check again in 30 seconds with job_status or wait_for_job.", timeout)
+	}
+	return b.String()
+}
+
+// jobLines describes one job and the last of its output. Caller holds h.mu.
+func (h *Hub) jobLines(j *v1.Job, tail int) string {
+	var b strings.Builder
+	name := ""
+	if n := j.Spec.GetName(); n != "" {
+		name = " (" + n + ")"
+	}
+	fmt.Fprintf(&b, "job %s%s on %s: %s", j.Id, name, j.Spec.GetNode(), jobStateName(j.State))
+	if j.StartedMs > 0 {
+		fmt.Fprintf(&b, ", started %s", time.UnixMilli(j.StartedMs).Format(time.RFC3339))
+	}
+	if j.EndedMs > 0 {
+		fmt.Fprintf(&b, ", ended %s (ended_ms %d), exit code %d", time.UnixMilli(j.EndedMs).Format(time.RFC3339), j.EndedMs, j.ExitCode)
+	}
+	b.WriteString("\n")
+	if j.Error != "" {
+		fmt.Fprintf(&b, "error: %s\n", j.Error)
+	}
+	if j.Address != "" {
+		fmt.Fprintf(&b, "address: %s\n", j.Address)
+	}
+	if lines := h.jobLogs[j.Id]; len(lines) > 0 && tail > 0 {
+		lines = lines[max(0, len(lines)-tail):]
+		fmt.Fprintf(&b, "last %d log lines:\n%s\n", len(lines), strings.Join(lines, "\n"))
+	}
+	if !jobFinished(j.State) {
+		fmt.Fprintf(&b, "still %s.", jobStateName(j.State))
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// jobFinished says whether a job has reached a state it will not leave on
+// its own, so a wait can return.
+func jobFinished(st v1.JobState) bool {
+	switch st {
+	case v1.JobState_JOB_STATE_QUEUED, v1.JobState_JOB_STATE_STARTING,
+		v1.JobState_JOB_STATE_RUNNING, v1.JobState_JOB_STATE_PAUSED:
+		return false
+	}
+	return true
+}
+
+// strList reads a list of ids given as an array or as comma- or space-separated text.
+func strList(args map[string]any, k string) []string {
+	var out []string
+	switch v := args[k].(type) {
+	case string:
+		out = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' })
+	case []any:
+		for _, x := range v {
+			if s, ok := x.(string); ok {
+				out = append(out, strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' })...)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	ids := out[:0]
+	for _, id := range out {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 func jobActionTool(action string) func(*Hub, identity, map[string]any) (string, error) {

@@ -117,6 +117,8 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 
 `POST /mcp` takes one JSON-RPC message with `Authorization: Bearer <TETHER_TOKEN>`. `tools/list` returns these tools; `hc schema` in Herdr exposes the same OpenRPC view through a bridge.
 
+`initialize` returns the capability guide as `instructions`: what this hub can and cannot do, built from live state (tools, profiles, budgets, devices, version), so any model starts from the truth rather than a stale description. `GET /llms.txt` serves the same text as plain text to a token holder; it has no address, account name or secret. `tether_guide` with topic `overview` returns it too.
+
 | Tool | Does |
 |---|---|
 | `list_profiles` | The core profile catalog: ids, kinds, commands, capabilities and protocol. |
@@ -127,6 +129,9 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 | `list_chats` | The caller's chats, each with its sessions oldest first, how each joined, and which one is active. |
 | `delegate_task` | Start a bounded sub-agent in an existing chat; accepts the same profile/model/capability choices. |
 | `wait_for_subagents`, `collect_results`, `cancel_task` | Wait for, gather or stop delegated work without touching the main session. |
+| `tether_guide` | Explain how Tether works and list the live tools; topic `overview` is the capability guide. |
+| `job_status`, `job_logs` | See jobs and their state, including `ended_ms` and a short log tail. |
+| `wait_for_job`, `wait_for_jobs` | Block until one job, or several (`any` or `all`), finish or the timeout; a timeout returns the state, not an error. |
 
 A Herdr bridge calls `pick_model` when a pane needs a model, then `create_chat` (or `delegate_task` for a child). `pane.report_agent` and `pane.report_metadata` record the chosen profile and model; Herdr's `session.snapshot` and `events.subscribe` reconcile the pane after reconnect. `hc connect` speaks the same NDJSON JSON-RPC, so `hc send` and `hc wait --children all` work against the mapped sessions. The bridge contract, auth and reconnection rules are in [herdr-bridge.md](herdr-bridge.md). To restore a CLI session outside the hub: `agy --conversation <id>` for Antigravity, or `opencode --session <id>`; a fresh OpenCode task is `opencode run --model opencode/big-pickle "<prompt>"`.
 
@@ -261,6 +266,6 @@ A `DeviceGrant` carries `access` (`full` or `jobs`), optional `startHour`, `endH
 
 A booked slot gives its user access for that block; the device owner always keeps priority. The scheduler dispatches waiting jobs when their grant window or booked slot opens, and pauses non-owner jobs when it closes.
 
-MCP tools: `start_job`, `job_status`, `job_logs`, `stop_job`, `pause_job`, `resume_job`.
+MCP tools: `start_job`, `job_status`, `job_logs`, `wait_for_job`, `wait_for_jobs`, `stop_job`, `pause_job`, `resume_job`. `job_status` reports `ended_ms` and a short `log_tail`, and a hint while the job still runs; `wait_for_job` and `wait_for_jobs` block until it ends (or the timeout, at most 900 seconds) instead of polling.
 
 `nodeStatus` also carries the machine's hardware: `gpus [{name, memoryBytes}]`, `memoryBytes`, `cpus`, and the node's `slots` and (to its owner) `grants`.

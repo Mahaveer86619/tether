@@ -11,6 +11,7 @@ Tether lets a phone run commands on your machines through Claude. These rules ke
   - **Device tokens** come from pairing. A one-time code (from the app's **Add a device** or `tetherctl pair`) expires after 10 minutes and works once; it buys a device its own random token.
   - The hub stores only token hashes. A node token only connects as the node it was paired for, and never reaches the REST API. Settings → Devices (or `tetherctl revoke`) deletes a token and closes its connections at once.
 - After 10 failed token checks or pairing attempts in 10 minutes, an address is refused until the window passes.
+- `GET /llms.txt` serves the capability guide, the same text as the MCP `initialize` instructions, to a token holder. It shows only the devices and budgets that caller may see and never an address, account name or secret.
 - **On a public address** the hub refuses plain HTTP (unless started with `-insecure`).
   - With `-tls` it serves a self-signed certificate, kept next to its database. Pairing codes carry its SHA-256, and the apps and agents pin it: no other certificate is accepted, and there's no "trust this certificate?" prompt.
   - `-tls-cert`/`-tls-key` use a certificate from a CA instead.

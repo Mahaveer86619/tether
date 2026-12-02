@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -291,5 +292,117 @@ func TestAServerJobLinksToItsMachineOnTheTailnet(t *testing.T) {
 	// The test's agent connects from this machine, so it is the hub's own.
 	if a := list.Jobs[0].Address; a != "http://hub.example.ts.net:5173" {
 		t.Fatalf("address: %q", a)
+	}
+}
+
+// startWaitJob starts a job on desk and waits until its agent reports it
+// running.
+func startWaitJob(t *testing.T, h *Hub, srv *httptest.Server, desk *fakeJobNode) *v1.Job {
+	t.Helper()
+	code, body := call(t, srv, "POST", "/api/v1/jobs", "secret", `{"node":"desk","cwd":"/work","command":"sleep 5"}`)
+	if code != 200 {
+		t.Fatalf("start: %d %s", code, body)
+	}
+	j := &v1.Job{}
+	if err := protojson.Unmarshal([]byte(body), j); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the job to run", func() bool { return jobState(h, j.Id) == v1.JobState_JOB_STATE_RUNNING })
+	return j
+}
+
+func TestWaitForAJobReturnsWhenItEnds(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
+	j := startWaitJob(t, h, srv, desk)
+
+	go func() {
+		time.Sleep(time.Second)
+		desk.report(&v1.Job{Id: j.Id, State: v1.JobState_JOB_STATE_EXITED, ExitCode: 0, EndedMs: time.Now().UnixMilli()})
+	}()
+	began := time.Now()
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait_for_job","arguments":{"id":"`+j.Id+`","timeout_seconds":30}}}`)
+	text := toolText(t, m)
+	if d := time.Since(began); d < 500*time.Millisecond || d > 5*time.Second {
+		t.Fatalf("wait_for_job took %s; it should return as the job ends", d)
+	}
+	if !strings.Contains(text, "exited") || !strings.Contains(text, "exit code 0") {
+		t.Fatalf("wait_for_job: %q", text)
+	}
+}
+
+func TestWaitForAJobTimesOutWithItsStateNotAnError(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
+	j := startWaitJob(t, h, srv, desk)
+
+	began := time.Now()
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait_for_job","arguments":{"id":"`+j.Id+`","timeout_seconds":1}}}`)
+	if res, _ := m["result"].(map[string]any); res["isError"] == true {
+		t.Fatalf("a timeout is a result, not an error: %v", res)
+	}
+	text := toolText(t, m)
+	if !strings.Contains(text, "running") || !strings.Contains(text, "wait ran out") {
+		t.Fatalf("wait_for_job: %q", text)
+	}
+	if d := time.Since(began); d < 900*time.Millisecond || d > 5*time.Second {
+		t.Fatalf("wait_for_job took %s, want about 1s", d)
+	}
+}
+
+func TestWaitForAnUnknownJobIsAnError(t *testing.T) {
+	_, srv := newTestHubWith(t)
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait_for_job","arguments":{"id":"nope"}}}`)
+	if res, _ := m["result"].(map[string]any); res["isError"] != true {
+		t.Fatalf("an unknown job should be an error: %v", m)
+	}
+}
+
+func TestWaitForJobsAnyAndAll(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
+	first, second := startWaitJob(t, h, srv, desk), startWaitJob(t, h, srv, desk)
+	ids := `["` + first.Id + `","` + second.Id + `"]`
+
+	desk.report(&v1.Job{Id: first.Id, State: v1.JobState_JOB_STATE_EXITED, ExitCode: 0, EndedMs: time.Now().UnixMilli()})
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait_for_jobs","arguments":{"ids":`+ids+`,"mode":"any","timeout_seconds":10}}}`)
+	text := toolText(t, m)
+	if !strings.Contains(text, "exited") || !strings.Contains(text, "running") {
+		t.Fatalf("mode any should return with one done and one running: %q", text)
+	}
+
+	desk.report(&v1.Job{Id: second.Id, State: v1.JobState_JOB_STATE_EXITED, ExitCode: 0, EndedMs: time.Now().UnixMilli()})
+	_, m = rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"wait_for_jobs","arguments":{"ids":`+ids+`,"mode":"all","timeout_seconds":10}}}`)
+	text = toolText(t, m)
+	if strings.Contains(text, "running") || strings.Count(text, "exited") != 2 {
+		t.Fatalf("mode all should return with both done: %q", text)
+	}
+}
+
+func TestJobStatusCarriesEndedMsAndAShortLogTail(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
+	j := startWaitJob(t, h, srv, desk)
+
+	_ = desk.conn.WriteNow(desk.ctx, &v1.Frame{Body: &v1.Frame_JobLog{JobLog: &v1.JobLog{Job: j.Id, Lines: []string{"epoch 1", "epoch 2"}}}})
+	waitUntil(t, "the log", func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return len(h.jobLogs[j.Id]) == 2
+	})
+	desk.report(&v1.Job{Id: j.Id, State: v1.JobState_JOB_STATE_EXITED, ExitCode: 3, EndedMs: time.Now().UnixMilli()})
+	waitUntil(t, "the job to end", func() bool { return jobState(h, j.Id) == v1.JobState_JOB_STATE_EXITED })
+
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"job_status","arguments":{"id":"`+j.Id+`"}}}`)
+	var status []map[string]any
+	if err := json.Unmarshal([]byte(toolText(t, m)), &status); err != nil || len(status) != 1 {
+		t.Fatalf("job_status: %v %v", status, err)
+	}
+	if ended, _ := status[0]["ended_ms"].(float64); ended <= 0 {
+		t.Fatalf("job_status should carry ended_ms: %v", status[0])
+	}
+	tail, _ := status[0]["log_tail"].([]any)
+	if len(tail) != 2 || tail[1] != "epoch 2" {
+		t.Fatalf("job_status should carry the log tail: %v", status[0])
 	}
 }

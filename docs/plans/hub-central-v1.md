@@ -38,7 +38,9 @@ See also [opencode-setup-app.md](opencode-setup-app.md): the setup app, the Open
 | [#67](https://github.com/Mahaveer86619/tether/issues/67) | `tetherctl smoke`: run a job on a remote device | not started |
 | [#68](https://github.com/Mahaveer86619/tether/issues/68) | Mark the app discontinued, out of install and release | not started |
 | [#70](https://github.com/Mahaveer86619/tether/issues/70) to [#72](https://github.com/Mahaveer86619/tether/issues/72) | Rust setup and admin app, the OpenCode bridge, remove chats from core | not started |
-| [#73](https://github.com/Mahaveer86619/tether/issues/73) to [#77](https://github.com/Mahaveer86619/tether/issues/77) | wait_for_job, capability guide for any model, Tailscale admin control, MCP robustness, automated OpenCode acceptance test | not started |
+| [#73](https://github.com/Mahaveer86619/tether/issues/73) | `wait_for_job`: wait for a job to end instead of polling | built and tested, committed |
+| [#74](https://github.com/Mahaveer86619/tether/issues/74) | Generated capability guide for any model | built and tested, committed |
+| [#75](https://github.com/Mahaveer86619/tether/issues/75) to [#77](https://github.com/Mahaveer86619/tether/issues/77) | Tailscale admin control, MCP robustness, automated OpenCode acceptance test | not started |
 | [#69](https://github.com/Mahaveer86619/tether/issues/69) | Release core 0.21.0 (not 1.0.0) | after the rest |
 
 Suggested order: #57 and #58 are done; next #63 and #67 (small, found while setting up the GPU desktop), then #60, #61, #59, #62, #64, #65, #66, #68, and #69 last. #60 and #61 are independent.
@@ -50,6 +52,12 @@ Suggested order: #57 and #58 are done; next #63 and #67 (small, found while sett
 - **Finding (2026-11-30):** the hub database has no two chats with the same name (14 chats, 70 sessions, 44 chat-to-session links, no orphans), and restarts already add sessions to the existing chat. 26 sessions are linked to no chat, which the app probably showed as repeats. A backup was taken before the read (on the hub's machine, in a `backups/` folder next to the database). So the fix is listing and attaching unlinked sessions, not de-duplicating chats (#59).
 - `tetherctl chats attach` and `tetherctl chats merge` are dry runs by default, back up first and are idempotent.
 - The lead is told when a task it started ends a turn: an idle lead is sent the task's last reply, a busy one gets it when its turn ends (#57).
+
+## Jobs and the guide
+
+- `wait_for_job` and `wait_for_jobs` block an MCP call until a job ends (or the timeout, at most 900 seconds) and return its state, `ended_ms`, exit code and last log lines. A job change wakes every waiter, so no polling is needed; a timeout is a result with the current state, not an error (#73).
+- `job_status` now carries `ended_ms`, a short `log_tail` and a hint while the job still runs.
+- The hub generates one capability guide from live state: the tools with examples, profiles, ranked budgets, devices, version and compatibility range. It is `initialize.instructions`, `tether_guide` topic `overview`, and `GET /llms.txt` for any token holder; it never includes an address, account name or secret (#74).
 
 ## Workspaces
 
@@ -90,6 +98,9 @@ The hub runs `tether-brain`, so every device and every CLI shares one memory, sc
 - Killing an agent's connection moves its device to `offline`; reconnecting returns it to `online` without a tailscale call.
 - Two devices edit the same file offline; on reconnect both changes survive.
 - A job running through an offline period reports on reconnect and is not marked `lost`.
+- `wait_for_job` returns as the job ends, and a timeout returns the state rather than an error; `wait_for_jobs` returns with one job done (`any`) or every one (`all`).
+- Every MCP tool has a name, description, example and input schema, and its description starts with a verb.
+- The capability guide names the live devices, profiles and tools, carries no address, and is what `initialize`, `tether_guide` `overview` and `GET /llms.txt` return; `/llms.txt` needs a token.
 - The installers run in a clean container for hub and agent.
 - `tetherctl smoke <node>` runs a job on a device and reads it back.
 

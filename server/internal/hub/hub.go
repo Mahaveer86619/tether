@@ -117,13 +117,13 @@ type Hub struct {
 	fails        map[string][]time.Time
 	// Task reports a chat's lead has not been told about yet because it was
 	// in the middle of a turn; sent to it when that turn ends.
-	leadWake map[string][]string
-	notifyCh     chan struct{} // closed when a notification is added, see notify.go
-	notifyURL    string        // where the notification tunnel can be reached, see tunnel.go
-	prefs        *v1.Preferences
-	plans        map[string]*v1.PlanUsage // node -> its latest /usage report
-	keyOnce      sync.Once
-	linkKey      []byte
+	leadWake  map[string][]string
+	notifyCh  chan struct{} // closed when a notification is added, see notify.go
+	notifyURL string        // where the notification tunnel can be reached, see tunnel.go
+	prefs     *v1.Preferences
+	plans     map[string]*v1.PlanUsage // node -> its latest /usage report
+	keyOnce   sync.Once
+	linkKey   []byte
 
 	// The last background tailscale read; see registry.go.
 	tsMu     sync.Mutex
@@ -156,6 +156,7 @@ type Hub struct {
 	jobs     map[string]*v1.Job
 	jobLogs  map[string][]string // job -> the newest lines of its output
 	jobNodes map[string]bool     // nodes whose agent runs jobs, see jobs.go
+	jobCh    chan struct{}       // closed and replaced when a job changes, for wait_for_job
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it
@@ -202,6 +203,7 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		jobs:         map[string]*v1.Job{},
 		jobLogs:      map[string][]string{},
 		jobNodes:     map[string]bool{},
+		jobCh:        make(chan struct{}),
 		seenSaved:    map[string]int64{},
 	}
 	devices, err := st.Devices()

@@ -29,6 +29,9 @@ func (h *Hub) mcpGuide(caller identity, args map[string]any) (string, error) {
 	if topic == "" {
 		topic = "overview"
 	}
+	if topic == "overview" {
+		return h.capabilityGuide(caller), nil
+	}
 	b, err := guideFS.ReadFile("guide/" + topic + ".md")
 	if err != nil {
 		return "", fmt.Errorf("no guide topic %q; the topics are %s", topic, strings.Join(guideTopics(), ", "))
