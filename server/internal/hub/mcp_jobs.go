@@ -91,6 +91,17 @@ var jobTools = []mcpTool{
 		Example:     `{"id":"a1b2c3"}`,
 		call:        jobActionTool("resume"),
 	},
+	{
+		Name:        "smoke",
+		Description: "Start a short harmless smoke check on a device: a scratch job that prints a hardware report, checks for an NVIDIA GPU if present, does a tiny compute timing, verifies a write/read-back, waits, returns state and logs, removes the scratch folder and the job. Never starts a Claude session.",
+		InputSchema: schema([]string{"node"}, map[string]string{
+			"node":            "string: the machine to check",
+			"cwd":             "string: a folder on that machine to create the scratch folder in (default '.')",
+			"timeout_seconds": "integer: give up after this long (default 60, at most 900)",
+		}),
+		Example: `{"node":"desk"}`,
+		call:    (*Hub).mcpSmoke,
+	},
 }
 
 func (h *Hub) mcpStartJob(caller identity, args map[string]any) (string, error) {

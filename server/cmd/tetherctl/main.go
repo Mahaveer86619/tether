@@ -50,6 +50,7 @@ commands:
   pair                                        print a one-time code to pair an app or agent
   devices                                     list paired devices
   revoke <device id>                          revoke a paired device
+  smoke <node> [-cwd DIR] [-timeout S]      run a short harmless scratch job on a device, print state and logs, clean up
   approvals                                   list pending approvals
   approve [-deny] <approval id>               answer one
 
@@ -94,6 +95,8 @@ func main() {
 		err = c.send(args)
 	case "dump":
 		err = c.dump(args)
+	case "smoke":
+		err = smokeCmd(*hubURL, args)
 	case "approvals":
 		for _, a := range c.welcome.PendingApprovals {
 			fmt.Printf("%s  %-10s %s  %s  %s\n", a.ApprovalId, a.Node, a.Session[:8], a.ToolName, a.Description)
@@ -592,6 +595,60 @@ func (c *ctl) chatWatch(args []string) error {
 		return errors.New("the chat has no active session yet")
 	}
 	return c.watch([]string{ch.ActiveSession})
+}
+
+func smokeCmd(hubURL string, args []string) error {
+	fs := flag.NewFlagSet("smoke", flag.ExitOnError)
+	cwd := fs.String("cwd", "", "folder on the device to create the scratch folder in")
+	timeout := fs.Int("timeout", 60, "give up after this many seconds")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 {
+		return errors.New("smoke <node> [-cwd DIR] [-timeout S]")
+	}
+	req := map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+		"params": map[string]any{"name": "smoke", "arguments": map[string]any{"node": fs.Arg(0), "cwd": *cwd, "timeout_seconds": *timeout}}}
+	body, _ := json.Marshal(req)
+	httpReq, err := http.NewRequest("POST", wire.HTTPBase(hubURL)+"/mcp", strings.NewReader(string(body)))
+	if err != nil {
+		return err
+	}
+	httpReq.Header.Set("Authorization", "Bearer "+os.Getenv("TETHER_TOKEN"))
+	httpReq.Header.Set("Content-Type", "application/json")
+	resp, err := wire.HTTPClient(os.Getenv("TETHER_HUB_FINGERPRINT")).Do(httpReq)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	reply, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: %s", resp.Status, reply)
+	}
+	var m struct {
+		Result struct {
+			Content []struct {
+				Text string `json:"text"`
+			} `json:"content"`
+			IsError bool `json:"isError"`
+		} `json:"result"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(reply, &m); err != nil {
+		return err
+	}
+	if m.Error != nil {
+		return errors.New(m.Error.Message)
+	}
+	text := ""
+	if len(m.Result.Content) > 0 {
+		text = m.Result.Content[0].Text
+	}
+	fmt.Println(text)
+	if m.Result.IsError {
+		return errors.New("smoke failed")
+	}
+	return nil
 }
 
 func (c *ctl) profiles(hubURL string) error {
