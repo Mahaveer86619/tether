@@ -24,6 +24,7 @@ const (
 	mcpProtocol   = "2025-06-18"
 	mcpSource     = "Claude (Tether MCP)"
 	mcpReadLimit  = 256 << 10
+	mcpMaxOutput  = 256 << 10
 	mcpWaitMax    = 900
 	mcpWaitPoll   = time.Second
 	mcpItemsShown = 20
@@ -424,6 +425,10 @@ func (h *Hub) serveMCP(w http.ResponseWriter, r *http.Request) {
 				h.mu.Unlock()
 				if isErr {
 					text = err.Error()
+				}
+				// Size cap: a model never receives an unbounded result.
+				if len(text) > mcpMaxOutput {
+					text = text[:mcpMaxOutput] + "\n...[truncated]"
 				}
 				writeRPC(w, req.ID, map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": isErr}, nil)
 				return
