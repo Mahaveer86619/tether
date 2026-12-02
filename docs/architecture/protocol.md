@@ -117,6 +117,8 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 
 `POST /mcp` takes one JSON-RPC message with `Authorization: Bearer <TETHER_TOKEN>`. `tools/list` returns these tools; `hc schema` in Herdr exposes the same OpenRPC view through a bridge.
 
+**Robustness (minimal, #76).** `ping` answers `{}`. `initialize` reports `serverInfo` version plus the hub's core compatibility range. Tool errors return `isError: true` with a readable message (not a crash); the hub audits each call with the caller. **Every tool result is size-capped** (256 KiB, truncated with `...[truncated]`). `list_sessions` reports `chat`, `unlinked_only`, and `attach_session` links/unlinks. `smoke` runs a harmless scratch check on a device. (Idempotent `start_job` client keys and fully structured error codes are not yet provided; OAuth-for-MCP and session resumption are deferred.)
+
 `initialize` returns the capability guide as `instructions`: what this hub can and cannot do, built from live state (tools, profiles, budgets, devices, version), so any model starts from the truth rather than a stale description. `GET /llms.txt` serves the same text as plain text to a token holder; it has no address, account name or secret. `tether_guide` with topic `overview` returns it too.
 
 | Tool | Does |
