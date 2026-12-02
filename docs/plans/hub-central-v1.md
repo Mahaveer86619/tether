@@ -27,20 +27,22 @@ See also [opencode-setup-app.md](opencode-setup-app.md): the setup app, the Open
 |---|---|---|
 | [#57](https://github.com/Mahaveer86619/tether/issues/57) | Tell the lead when a task session ends | built and tested, committed |
 | [#58](https://github.com/Mahaveer86619/tether/issues/58) | Trust a teammate's Tailscale login (`-trust-tailnet-logins`) | built and tested, committed |
-| [#59](https://github.com/Mahaveer86619/tether/issues/59) | Chat and session grouping, attach unlinked sessions | part built and committed (unique names, merge, list_chats); unlinked sessions open |
+| [#59](https://github.com/Mahaveer86619/tether/issues/59) | Chat and session grouping, attach unlinked sessions | built and committed: unique names, merge, list_chats; `list_sessions` `chat` + `unlinked_only`, `attach_session`; unlinked-app view deferred |
 | [#60](https://github.com/Mahaveer86619/tether/issues/60) | Device registry from heartbeats | built and committed; verify after release |
 | [#61](https://github.com/Mahaveer86619/tether/issues/61) | Workspace object, one per project directory | not started |
 | [#62](https://github.com/Mahaveer86619/tether/issues/62) | Workspace sync, offline catch-up, NAS target | not started |
-| [#63](https://github.com/Mahaveer86619/tether/issues/63) | Windows agent starts at logon | installer edit awaiting review |
+| [#63](https://github.com/Mahaveer86619/tether/issues/63) | Windows agent starts at logon | built and committed (reviewed; logon trigger + limited principal) |
 | [#64](https://github.com/Mahaveer86619/tether/issues/64) | One-command installers, doctor, MCP registration | not started |
 | [#65](https://github.com/Mahaveer86619/tether/issues/65) | Second brain on the hub, shared by every CLI | not started |
-| [#66](https://github.com/Mahaveer86619/tether/issues/66) | OpenCode as the client: MCP config and an end-to-end flow | not started |
-| [#67](https://github.com/Mahaveer86619/tether/issues/67) | `tetherctl smoke`: run a job on a remote device | not started |
-| [#68](https://github.com/Mahaveer86619/tether/issues/68) | Mark the app discontinued, out of install and release | not started |
+| [#66](https://github.com/Mahaveer86619/tether/issues/66) | OpenCode as the client: MCP config and an end-to-end flow | docs written; live-hub verification pending release |
+| [#67](https://github.com/Mahaveer86619/tether/issues/67) | `tetherctl smoke`: run a job on a remote device | built and tested: `tetherctl smoke` + MCP `smoke`, scratch+cleanup, portable script; Windows script-file + quoting handled; real-GPU verification manual |
+| [#68](https://github.com/Mahaveer86619/tether/issues/68) | Mark the app discontinued, out of install and release | docs done; app track CI kept, not run on core; app out of default install; code kept |
 | [#70](https://github.com/Mahaveer86619/tether/issues/70) to [#72](https://github.com/Mahaveer86619/tether/issues/72) | Rust setup and admin app, the OpenCode bridge, remove chats from core | not started |
 | [#73](https://github.com/Mahaveer86619/tether/issues/73) | `wait_for_job`: wait for a job to end instead of polling | built and tested, committed |
 | [#74](https://github.com/Mahaveer86619/tether/issues/74) | Generated capability guide for any model | built and tested, committed |
-| [#75](https://github.com/Mahaveer86619/tether/issues/75) to [#77](https://github.com/Mahaveer86619/tether/issues/77) | Tailscale admin control, MCP robustness, automated OpenCode acceptance test | not started |
+| [#76](https://github.com/Mahaveer86619/tether/issues/76) | MCP robustness | minimal done: output size cap + docs; `ping`, version/compatibility, audit client name already exist; idempotent `start_job`, structured error codes, OAuth-for-MCP, session resumption deferred |
+| [#75](https://github.com/Mahaveer86619/tether/issues/75) | Tailscale admin control | not started |
+| [#77](https://github.com/Mahaveer86619/tether/issues/77) | Automated OpenCode acceptance test | not started (plan's manual checks recorded) |
 | [#69](https://github.com/Mahaveer86619/tether/issues/69) | Release core 0.21.0 (not 1.0.0) | after the rest |
 
 Suggested order: #57 and #58 are done; next #63 and #67 (small, found while setting up the GPU desktop), then #60, #61, #59, #62, #64, #65, #66, #68, and #69 last. #60 and #61 are independent.
