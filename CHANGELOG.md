@@ -2,6 +2,21 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 0.21.0
+
+Core-only release; OpenCode is the client, the Flutter app is discontinued. (milestone core 0.21: OpenCode + MCP)
+
+- **OpenCode + MCP.** Tether core is an MCP server behind OpenCode. `initialize` carries a capability guide generated from live state (tools, profiles, budgets, devices, version + compatibility); `tether_guide`; `GET /llms.txt` for any token holder; `list_profiles`, `pick_model`, `token_status`, `model_set_budget`; verb-first tool descriptions + examples; **MCP output size cap**; `ping`; version handshake; audit. (#66, #74, #76)
+- **Wait, don't poll.** `wait_for_job` / `wait_for_jobs` block until a job ends (timeout is a result, not an error; ≤900s); `job_status` adds `ended_ms`, short `log_tail`, running hint; job changes wake every waiter. (#73)
+- **Smoke check.** `tetherctl smoke <node>` + MCP `smoke`: harmless scratch job (hardware report, optional NVIDIA GPU check, tiny compute timing, write/read-back), waits, prints state + logs, cleans up scratch + job, never starts a Claude session; Windows `cmd` 8191 handling + script-file support. (#67)
+- **Windows agent at logon.** `install-agent.ps1` registers a start-at-logon task for the current user with a limited principal (reviewed). (#63)
+- **Sessions.** `list_sessions` reports `chat`, `unlinked_only`; `attach_session` links/unlinks; unique chat names; chats merge; restarts keep one chat. (#59)
+- **Lead wake.** A finished task wakes its lead with the task's last reply. (#57)
+- **Trusted teammate logins.** `-trust-tailnet-logins`. (#58)
+- **Devices.** Device registry from agent heartbeats; tailnet-only background reconcile. (#60)
+- **App discontinued.** Flutter app marked discontinued; not in install or core release; app track CI kept, not run on core. (#68)
+- Deferred to a later core: #61/#62 workspaces+sync, #64 installers, #65 second brain, #70 Rust app, #71 OpenCode worker, #72 remove chats, #75 Tailscale admin, #77 OpenCode acceptance automation.
+
 ## 0.20.0
 
 - **Run servers and long scripts on any device.** Start a job on a device from the app or from a chat, watch its log, and stop, pause or resume it. A device's GPU and memory show on the Devices page and in the lead's list of machines, so work that needs a GPU goes to a machine that has one.
