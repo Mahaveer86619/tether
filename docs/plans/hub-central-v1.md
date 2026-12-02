@@ -1,20 +1,55 @@
 # Hub-central v1
 
-Status: plan. Refines [core-first-v1.md](core-first-v1.md) and finishes [shared-workspace.md](shared-workspace.md). The hub is always on and is the only place chats live. Devices run sessions and jobs; they hold no chats of their own.
+Status: plan, core only. Refines [core-first-v1.md](core-first-v1.md) and finishes [shared-workspace.md](shared-workspace.md). Work is tracked in the GitHub milestone [core 0.21: OpenCode + MCP](https://github.com/Mahaveer86619/tether/milestone/3). The issues of the earlier milestone (#43, #49 to #56) were closed as superseded on 2026-12-02.
+
+## Direction (2026-12-02): OpenCode is the client
+
+The Tether apps are discontinued: no app releases, no app features. OpenCode (its TUI and its mobile app) is the UI, and Tether core is an MCP server behind it.
+
+- **What the MCP gives the connected model:** the devices (online state, hardware, GPU), their sessions and jobs, token budgets and model ranking (`token_status`, `pick_model`), delegation (`delegate_task`, `wait_for_subagents`, `collect_results`) and the second brain (knowledge graph and RAG) for shared context.
+- **Delegation:** the main agent (Claude Code) can hand simpler tasks to smaller or free models itself, within the budget and ranking policy the hub enforces.
+- **Where things live:** the hub (home lab or a remote cloud machine) is the authority. A NAS is a storage target for the workspace copy, artifacts and brain data; the hub's machine does not have to be the NAS.
+- **Access:** devices on the tailnet are trusted. A teammate on their own Tailscale account is let in by login with the hub flag `-trust-tailnet-logins` (an explicit allow-list), so no app, invite or user account is needed for them.
+
+See also [opencode-setup-app.md](opencode-setup-app.md): the setup app, the OpenCode bridge and the removal of chats from core.
 
 ## Principles
 
-- **One authority.** The hub holds chats, sessions, jobs, workspaces, the device registry, budgets and the second brain. Agents and clients (app, `tetherctl`, Herdr) are views and executors.
+- **One authority.** The hub holds chats, sessions, jobs, workspaces, the device registry, budgets and the second brain. Agents and clients (OpenCode, `tetherctl`, Herdr) are views and executors.
 - **One workspace per project directory.** A workspace is a named project folder held on the hub and kept in step on every device that imports it.
 - **A chat never forks.** Restarting, resetting context to save cost, or moving to another device creates a new session under the same chat.
 - **The hub is the single point of failure by design.** If it is down, chats are unavailable. There is no per-device fallback.
+- **A finished task wakes its lead.** The chat does not wait to be polled.
+
+## Work
+
+| Issue | What | State |
+|---|---|---|
+| [#57](https://github.com/Mahaveer86619/tether/issues/57) | Tell the lead when a task session ends | built and tested, committed |
+| [#58](https://github.com/Mahaveer86619/tether/issues/58) | Trust a teammate's Tailscale login (`-trust-tailnet-logins`) | built and tested, committed |
+| [#59](https://github.com/Mahaveer86619/tether/issues/59) | Chat and session grouping, attach unlinked sessions | part built and committed (unique names, merge, list_chats); unlinked sessions open |
+| [#60](https://github.com/Mahaveer86619/tether/issues/60) | Device registry from heartbeats | built and committed; verify after release |
+| [#61](https://github.com/Mahaveer86619/tether/issues/61) | Workspace object, one per project directory | not started |
+| [#62](https://github.com/Mahaveer86619/tether/issues/62) | Workspace sync, offline catch-up, NAS target | not started |
+| [#63](https://github.com/Mahaveer86619/tether/issues/63) | Windows agent starts at logon | installer edit awaiting review |
+| [#64](https://github.com/Mahaveer86619/tether/issues/64) | One-command installers, doctor, MCP registration | not started |
+| [#65](https://github.com/Mahaveer86619/tether/issues/65) | Second brain on the hub, shared by every CLI | not started |
+| [#66](https://github.com/Mahaveer86619/tether/issues/66) | OpenCode as the client: MCP config and an end-to-end flow | not started |
+| [#67](https://github.com/Mahaveer86619/tether/issues/67) | `tetherctl smoke`: run a job on a remote device | not started |
+| [#68](https://github.com/Mahaveer86619/tether/issues/68) | Mark the app discontinued, out of install and release | not started |
+| [#70](https://github.com/Mahaveer86619/tether/issues/70) to [#72](https://github.com/Mahaveer86619/tether/issues/72) | Rust setup and admin app, the OpenCode bridge, remove chats from core | not started |
+| [#73](https://github.com/Mahaveer86619/tether/issues/73) to [#77](https://github.com/Mahaveer86619/tether/issues/77) | wait_for_job, capability guide for any model, Tailscale admin control, MCP robustness, automated OpenCode acceptance test | not started |
+| [#69](https://github.com/Mahaveer86619/tether/issues/69) | Release core 0.21.0 (not 1.0.0) | after the rest |
+
+Suggested order: #57 and #58 are done; next #63 and #67 (small, found while setting up the GPU desktop), then #60, #61, #59, #62, #64, #65, #66, #68, and #69 last. #60 and #61 are independent.
 
 ## Chats and sessions
 
-- A chat has an id, belongs to exactly one workspace, and has a name that is unique inside that workspace.
-- A chat has an ordered list of sessions and one active session. Restart, cost reset and device move append a session and make it active; the chat id, name and history stay.
-- `tetherctl chats merge` folds existing same-name chats (the duplicates left by past restarts) into one chat with several sessions, keeping the oldest id. It is a dry run unless given `--apply`, and the hub database is backed up first.
-- The app and CLI group sessions under their chat and show the active one.
+- A chat has an id, belongs to one workspace, and has a name that is unique inside it.
+- A chat has an ordered list of sessions and one active session. Restart, cost reset and device move append a session; the chat id, name and history stay.
+- **Finding (2026-11-30):** the hub database has no two chats with the same name (14 chats, 70 sessions, 44 chat-to-session links, no orphans), and restarts already add sessions to the existing chat. 26 sessions are linked to no chat, which the app probably showed as repeats. A backup was taken before the read (on the hub's machine, in a `backups/` folder next to the database). So the fix is listing and attaching unlinked sessions, not de-duplicating chats (#59).
+- `tetherctl chats attach` and `tetherctl chats merge` are dry runs by default, back up first and are idempotent.
+- The lead is told when a task it started ends a turn: an idle lead is sent the task's last reply, a busy one gets it when its turn ends (#57).
 
 ## Workspaces
 
@@ -22,7 +57,6 @@ Status: plan. Refines [core-first-v1.md](core-first-v1.md) and finishes [shared-
 |---|---|
 | `id`, `name` | stable id; name unique per owner |
 | `root` | the project directory on the hub's copy |
-| `members` | users and their roles, from [teams.md](teams.md) |
 | `default_device`, `default_profile` | where and with which agent a new chat starts |
 | `memory scope` | the second-brain namespace for this project |
 
@@ -30,91 +64,43 @@ Chats, jobs and notes carry a workspace id. A device adds a workspace by importi
 
 ## Device registry
 
-- Each agent keeps a heartbeat connection to the hub. That connection is the source of truth for state: `online`, `offline` or `catching up`, with hardware, capabilities, agent version and last-seen time.
-- The hub reads `tailscale status` only when pairing a device and in a slow background reconcile that fills in addresses and tailnet names. Internal code calls one hub function for the device list and never shells out to tailscale.
-- The registry is pushed to every client on change, so the lists agree everywhere.
+- Each agent keeps a heartbeat connection to the hub. That connection is the source of truth for state: `online`, `offline` or `catching up`, with hardware (GPU model and VRAM), capabilities, agent version and last-seen time.
+- The hub reads `tailscale status` only when pairing a device and in a slow background reconcile. Internal code calls one hub function for the device list.
+- On Windows the agent starts at logon by itself (#63); with nobody logged in it stays offline unless auto-login or a boot-time task is set up.
 
 ## Sync and offline catch-up
 
-- The hub keeps an append-only change log per workspace. Each device stores the last position it applied.
-- A device that comes back sends its own offline changes first, then pulls the log from its stored position.
-- Two devices editing the same file produce a conflict copy beside it, never a silent overwrite. `.git` has a single writer.
-- A session or job that kept running on a device while it was away reports its state on reconnect. It is marked `lost` only after a timeout.
+- The hub keeps an append-only change log per workspace; each device stores the last position it applied.
+- A returning device sends its own offline changes first, then pulls the log from its position.
+- Same-file edits produce a conflict copy. `.git` has a single writer.
+- A session or job that kept running while its device was away reports on reconnect and is marked `lost` only after a timeout.
 
 ## Install
 
-One command per role, on Linux, macOS and Windows:
-
-```
-install.sh hub
-install.sh agent --code <pairing code>
-```
-
-The script installs the binaries, starts the service, checks for Tailscale and for the `claude` and `opencode` CLIs and says what is missing, registers `tether-brain` as MCP with each CLI it finds, and prints the pairing code at the end. On Windows the same flow runs from PowerShell. This extends [first-run.md](first-run.md).
+One command per role on Linux, macOS and Windows (`install.sh hub`, `install.sh agent --code <code>`): installs hub, agent and `tetherctl`, starts the service with a logon or boot trigger, checks Tailscale and the `claude`, `opencode` and `agy` CLIs, registers the hub's MCP server and the brain with each CLI it finds, and prints the pairing code. Core only; no app. Extends [first-run.md](first-run.md).
 
 ## The second brain on the hub
 
-The hub runs `tether-brain`, so every device and every CLI (Claude, OpenCode, Antigravity) shares one memory, scoped per workspace.
-
-## Build order
-
-1. Chat and session model, and `tetherctl chats merge`. First, because it removes the visible duplicates. Find the real cause in the data before changing code.
-2. Heartbeat device registry; remove on-demand tailscale calls.
-3. Workspace as an object that chats belong to.
-4. Change log, sync and offline catch-up.
-5. Installer scripts.
-6. The brain on the hub, registered with each CLI.
-
-Steps 1 and 2 are independent.
+The hub runs `tether-brain`, so every device and every CLI shares one memory, scoped per workspace.
 
 ## Tests
 
-- Restart and cost reset on a chat leave one chat with two sessions; the merge command folds a seeded set of duplicates and is idempotent.
-- Killing an agent's connection moves its device to `offline`; reconnecting returns it to `online` without a tailscale call (the status function is a stub that fails the test if called).
+- Restart and cost reset on a chat leave one chat with two sessions; merge and attach work on a seeded set and are idempotent.
+- A task that ends wakes an idle lead and a busy lead (after its turn); a task waiting on a usage limit does not.
+- Killing an agent's connection moves its device to `offline`; reconnecting returns it to `online` without a tailscale call.
 - Two devices edit the same file offline; on reconnect both changes survive.
 - A job running through an offline period reports on reconnect and is not marked `lost`.
-- The installer runs in a clean container for hub and agent.
+- The installers run in a clean container for hub and agent.
+- `tetherctl smoke <node>` runs a job on a device and reads it back.
 
-## Status and handoff
+## Setup notes
 
-As of 2026-12-01. Tracked in the GitHub milestone `v1: hub-central`.
+- The GPU desktop (a teammate's Windows machine) is paired as one of the owner's devices and runs a core 0.20.0 agent. Sessions there use the machine user's Claude login. The Tether app is also installed there but unused; addresses and account names are in `.local/hub-central-handoff.md`, which is not committed.
+- The agent installs hooks in the machine user's `~/.claude/settings.json` (backed up) and registers the hub's MCP server with Claude Code. Tell the machine's user.
 
-| Step | Issue | State |
-|---|---|---|
-| 1 Chats own sessions, merge command | #49 | in review on `feat/hub-central-v1`; run `tetherctl chats merge -apply` on the hub after deploy |
-| 2 Heartbeat device registry | #50 | in review on `feat/hub-central-v1`; see [devices.md](../architecture/devices.md) |
-| 3 Workspace object | #51 | not started |
-| 4 Sync and offline catch-up | #52 | not started |
-| 5 One-command installers | #53 | not started |
-| 6 Brain on the hub | #54 | not started |
-| Release core 0.21.0 (not 1.0.0) | #55 | after the six above merge |
-
-### What was found about the duplicate chats
-
-The hub database has no two chats with the same name (14 chats, 71 sessions, 46 chat-to-session links). Restarts, moves and handoffs already add sessions to the existing chat. None of the 29 unlinked sessions has a chat's name or a parent in a chat.
-
-The repeats were session titles. Until Claude names a session, the agent reports the start of its first prompt as its title, and `mergeSession` let that replace the title the hub gave. For sessions the hub starts, that first prompt is the hub's own text, so 29 sessions were called "My message is long, so it is in the attached file…" or "This continues an earlier conversation…", and they showed as rows with one name under the Tether, FK-wvs, BMO and Drone sim chats and in their folders.
-
-Fixed in #49: the hub keeps its own title over such a preamble, chat names are unique per owner, `list_chats` (MCP) and `tetherctl chats` show each chat's sessions with the active one, and `tetherctl chats merge` folds same-name chats in one folder and restores the titles (tasks from their brief, continuations from the chat). On a copy of the hub database it planned no folds and 29 retitles; a second run found nothing.
-
-### Shaurya's desktop
-
-A teammate's GPU desktop (Windows, GTX 1080 Ti) is being added as a device under the teammate's own account, not the owner's.
-
-Done: the core 0.20.0 agent binary and installer script and the 0.20.0 Windows app are on the desktop, checksums verified, in a `tether-setup` folder in the teammate's home. The agent is not installed or paired, because the hub had only the owner's user.
-
-Waiting on people:
-
-1. The owner creates an invite (Settings > Team > Invite).
-2. The teammate enters the hub address, the code and a name on the app's setup screen.
-3. The teammate makes a pairing code (Settings > Add a device).
-4. Run `install-agent.ps1` on the desktop with that code (over ssh from the laptop, or by the teammate). The agent starts when the Tether app opens.
-5. Check the device is online with the GPU in its hardware report. The teammate can then share it with the owner from Devices.
-
-Private details (addresses, account names, ssh alias) are in `.local/hub-central-handoff.md`, which is not committed.
-
-### Rules for whoever continues
+## Rules for whoever continues
 
 - Core and app are separate release tracks; this work is core only. See [core-first-v1.md](core-first-v1.md) and `docs/operations/releasing.md`.
-- Never push without being asked; commit locally per feature. Do not run `dart format` on the app. Keep addresses, hostnames and account names out of committed files.
+- Never push without being asked; commit locally per feature. Keep addresses, hostnames and account names out of committed files.
 - The hub's data is on the hub's machine; take a backup before touching it.
+- `go vet ./...` and the hub tests before every commit.

@@ -59,7 +59,7 @@ From an ordinary (not admin) PowerShell, with `deploy\windows\` from the repo:
 .\deploy\windows\install-agent.ps1 -Binary .\tether-agent-windows-amd64.exe -Hub ws://<hub tailscale ip>:7420/ws -Node laptop
 ```
 
-It asks for a token once, or take a pairing code instead: `-PairCode ABCDE-FGHJK`. It registers a "Tether Agent" task that runs as you, so it uses your Claude Code login. The Tether app starts it on launch.
+It asks for a token once, or take a pairing code instead: `-PairCode ABCDE-FGHJK`. It registers a "Tether Agent" task that runs as you, so it uses your Claude Code login. It starts when you log on, and the Tether app starts it too.
 
 ## 3. The apps (optional)
 

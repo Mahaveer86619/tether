@@ -92,7 +92,7 @@ From an ordinary (not admin) PowerShell:
 .\deploy\windows\install-agent.ps1 -Binary .\server\bin\tether-agent.exe -Hub ws://<hub tailscale ip>:7420/ws -Node laptop
 ```
 
-It asks for the token once and stores it in `%USERPROFILE%\.tether\token`. It then registers a "Tether Agent" task that runs as your user, so it uses your Claude Code login. The task has no logon trigger: the Tether app starts it on launch (`schtasks /Run`), so nothing runs at boot until you open the app. The agent keeps running after you close the app, until you sign out or restart. The task runs `tether-agent.exe` directly (`-token-file`, `-log`) and restarts it within a minute if it stops. Logs go to `%USERPROFILE%\.tether\agent.log`. Build the binary with `-H=windowsgui` so no console window opens; the agent also needs that to type into your terminals.
+It asks for the token once and stores it in `%USERPROFILE%\.tether\token`. It then registers a "Tether Agent" task that runs as your user, so it uses your Claude Code login. The task starts when you log on, and the Tether app also starts it on launch (`schtasks /Run`); only one copy runs. It runs only while you are logged on, with no stored password, so after a restart nothing runs until someone logs on as that user (set up Windows auto-logon if the machine must come back by itself). The task runs `tether-agent.exe` directly (`-token-file`, `-log`) and restarts it within a minute if it stops. Logs go to `%USERPROFILE%\.tether\agent.log`. Build the binary with `-H=windowsgui` so no console window opens; the agent also needs that to type into your terminals.
 
 ## App on Windows
 

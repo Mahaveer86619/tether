@@ -51,7 +51,8 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 | [token-pool.md](plans/token-pool.md) | Tracking tokens and the 5-hour, day and week limits, learning when you use Tether, scheduling long work into your free time, and a pool where free frames are offered and booked between users |
 | [teams.md](plans/teams.md) | Projects as real objects with a project chat and spawned sessions in the sidebar, one-off chats kept quiet, then users, workspaces, roles and lent devices |
 | [core-first-v1.md](plans/core-first-v1.md) | **The v1 direction**: core as the MVP on every device, apps optional, Herdr as an external client, hub-started chats, main/sub-agents, token routing and split release tracks |
-| [hub-central-v1.md](plans/hub-central-v1.md) | Hub-only chats with several sessions each, one workspace per project directory, a heartbeat device registry, offline catch-up sync and a one-command install |
+| [opencode-setup-app.md](plans/opencode-setup-app.md) | The small Rust setup and admin app (four-step onboarding), the OpenCode bridge on every device, and removing chats from core |
+| [hub-central-v1.md](plans/hub-central-v1.md) | **Current plan**: OpenCode as the client with core as its MCP (apps discontinued), lead woken when a task ends, hub-only chats, one workspace per project directory, heartbeat device registry, offline sync, one-command install; work list and order |
 | [harness.md](plans/harness.md) | What Tether is as a harness, what a harness has, what Tether has and adds, and the order of what is missing |
 | [prompt-desk.md](plans/prompt-desk.md) | Rewind a chat to an earlier prompt, saved rules, searching and running skills (scripts included), insights from your own data, context management |
 | [shared-workspace.md](plans/shared-workspace.md) | A real-time workspace held on the hub and kept in step on every device, and jobs (servers, long scripts) that run on any device and can be paused and resumed |
