@@ -1,7 +1,7 @@
 import 'dart:io';
 
 /// Starts this machine's tether-agent, which install-agent.ps1 registers as
-/// an on-demand scheduled task rather than a logon one.
+/// a scheduled task that starts at logon.
 Future<void> startLocalAgent() async {
   if (!Platform.isWindows) return;
   try {

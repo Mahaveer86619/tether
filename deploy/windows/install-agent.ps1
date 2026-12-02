@@ -1,6 +1,6 @@
-# Installs tether-agent for the current Windows user as an on-demand task; the Tether app starts it.
-# Usage: .\install-agent.ps1 -Binary .\tether-agent.exe -Hub ws://100.64.0.1:7420/ws [-Node laptop] [-PairCode ABCDE-FGHJK] [-Fingerprint <sha256>]
-# -PairCode (from the app's "Add a device" or `tetherctl pair`) gives the node its own token;
+# Installs tether-agent for the current Windows user as a task that starts at logon.
+# Usage: .\install-agent.ps1 -Binary .\tether-agent.exe -Hub ws://<hub-tailnet-name>:7420/ws [-Node laptop] [-PairCode ABCDE-FGHJK] [-Fingerprint <sha256>]
+# -PairCode (from `tetherctl pair`) gives the node its own token;
 # without it the hub's admin token is asked for once. -Fingerprint pins a self-signed hub certificate.
 param(
     [Parameter(Mandatory)] [string] $Binary,
@@ -43,6 +43,10 @@ if ($Fingerprint) { $agentArgs += " -fingerprint $Fingerprint" }
 $action = New-ScheduledTaskAction -Execute $exe -Argument $agentArgs -WorkingDirectory $dir
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName 'Tether Agent' -Action $action -Settings $settings -Force | Out-Null
+# Not $env:USERDOMAIN: over ssh it reads WORKGROUP, which doesn't resolve to the account.
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName 'Tether Agent' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
 Start-ScheduledTask -TaskName 'Tether Agent'
 Write-Host "Tether agent installed as '$Node'. Logs: $log"
