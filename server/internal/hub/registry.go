@@ -200,7 +200,8 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // ownDevice reports whether ip belongs to a machine on the tailnet owned by
-// the same Tailscale user as the hub's machine, and that machine's name.
+// the same Tailscale user as the hub's machine (or a login the hub was told
+// to trust), and that machine's name.
 // It reads the last background read only: until the first one, nobody is
 // let in this way.
 func (h *Hub) ownDevice(ip string) (string, bool) {
@@ -209,5 +210,5 @@ func (h *Hub) ownDevice(ip string) (string, bool) {
 	if h.tsStatus == nil || h.tsStatus.Self == nil {
 		return "", false
 	}
-	return h.tsStatus.OwnDevice(ip)
+	return h.tsStatus.OwnDevice(ip, h.cfg.TrustTailnetLogins...)
 }

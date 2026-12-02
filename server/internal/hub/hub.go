@@ -44,6 +44,9 @@ type Config struct {
 	// Accept apps and agents without a token when they connect from a
 	// machine owned by the hub machine's own Tailscale user.
 	TrustTailnet bool
+	// Tailscale login names, besides the hub machine's own user, whose
+	// machines TrustTailnet also lets in as the owner.
+	TrustTailnetLogins []string
 	// Where the hub keeps files: the artifact store lives under it.
 	DataDir string
 	// Releases to serve; defaults to <DataDir>/updates.
