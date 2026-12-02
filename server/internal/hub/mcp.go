@@ -138,14 +138,27 @@ func init() {
 		},
 		{
 			Name:        "list_sessions",
-			Description: "List Claude Code sessions across machines, newest first: id, title, machine, state, folder.",
+			Description: "List Claude Code sessions across machines, newest first: id, title, machine, state, folder, chat.",
 			InputSchema: schema(nil, map[string]string{
-				"node":      "string: only this machine",
-				"live_only": "boolean: only sessions with a running Claude Code process",
-				"limit":     "integer: at most this many (default 20)",
+				"node":          "string: only this machine",
+				"live_only":     "boolean: only sessions with a running Claude Code process",
+				"unlinked_only": "boolean: only sessions not linked to any chat",
+				"limit":         "integer: at most this many (default 20)",
 			}),
 			Example: `{"live_only":true}`,
 			call:    (*Hub).mcpListSessions,
+		},
+		{
+			Name:        "attach_session",
+			Description: "Attach an existing session to a chat, or detach it. The session and chat must have the same owner. Use list_sessions with unlinked_only to find sessions not in any chat.",
+			InputSchema: schema([]string{"chat", "session"}, map[string]string{
+				"chat":    "string: chat id",
+				"session": "string: session id",
+				"role":    "string: link role, default linked",
+				"unlink":  "boolean: remove the link instead of adding it",
+			}),
+			Example: `{"chat":"chat-id","session":"session-id"}`,
+			call:    (*Hub).mcpAttachSession,
 		},
 		{
 			Name:        "start_session",
@@ -504,9 +517,19 @@ func (h *Hub) mcpListSessions(caller identity, args map[string]any) (string, err
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	node, liveOnly, limit := str(args, "node"), args["live_only"] == true, num(args, "limit", 20)
+	unlinkedOnly := args["unlinked_only"] == true
 	var list []*v1.SessionInfo
 	for _, s := range h.sessions {
-		if (node == "" || s.Node == node) && (!liveOnly || live(s.State)) && h.can(caller, actView, objSession, s.Id) {
+		if node != "" && s.Node != node {
+			continue
+		}
+		if liveOnly && !live(s.State) {
+			continue
+		}
+		if unlinkedOnly && h.chatOf[s.Id] != "" {
+			continue
+		}
+		if h.can(caller, actView, objSession, s.Id) {
 			list = append(list, s)
 		}
 	}
@@ -516,7 +539,27 @@ func (h *Hub) mcpListSessions(caller identity, args map[string]any) (string, err
 		out = append(out, map[string]any{
 			"id": s.Id, "title": s.Title, "node": s.Node, "state": stateName(s.State), "cwd": s.Cwd,
 			"updated": time.UnixMilli(s.UpdatedMs).Format(time.RFC3339),
+			"chat":    h.chatOf[s.Id],
 		})
+	}
+	return jsonText(out)
+}
+
+func (h *Hub) mcpAttachSession(caller identity, args map[string]any) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	chatID := str(args, "chat")
+	c := h.chats[chatID]
+	if c == nil {
+		return "", fmt.Errorf("unknown chat %s", chatID)
+	}
+	if !h.can(caller, actUse, objChat, chatID) {
+		return "", fmt.Errorf("no access to chat %s", chatID)
+	}
+	ls := &v1.LinkSession{Session: str(args, "session"), Role: firstNonEmpty(str(args, "role"), linkLinked), Unlink: args["unlink"] == true}
+	out, oerr := h.linkToChat(chatID, ls)
+	if oerr != nil {
+		return "", opErr(oerr)
 	}
 	return jsonText(out)
 }

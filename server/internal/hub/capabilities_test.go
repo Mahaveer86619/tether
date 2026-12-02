@@ -11,7 +11,7 @@ func TestEveryToolTellsAModelWhatItDoesAndHowToCallIt(t *testing.T) {
 	verbs := map[string]bool{
 		"List": true, "Read": true, "Start": true, "Create": true, "Explain": true,
 		"Save": true, "Choose": true, "Show": true, "Change": true, "Delegate": true,
-		"Wait": true, "Collect": true, "Stop": true, "Record": true, "Send": true,
+		"Wait": true, "Collect": true, "Stop": true, "Record": true, "Send": true, "Attach": true,
 		"Correct": true, "Pause": true, "Resume": true,
 	}
 	seen := map[string]bool{}
