@@ -112,6 +112,9 @@ type Hub struct {
 	grants       map[string]map[string]*v1.DeviceGrant // node -> user -> what they may run there
 	slots        map[string][]*v1.DeviceSlot           // node -> booked time slots
 	fails        map[string][]time.Time
+	// Task reports a chat's lead has not been told about yet because it was
+	// in the middle of a turn; sent to it when that turn ends.
+	leadWake map[string][]string
 	notifyCh     chan struct{} // closed when a notification is added, see notify.go
 	notifyURL    string        // where the notification tunnel can be reached, see tunnel.go
 	prefs        *v1.Preferences
@@ -189,6 +192,7 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		grants:       map[string]map[string]*v1.DeviceGrant{},
 		slots:        map[string][]*v1.DeviceSlot{},
 		fails:        map[string][]time.Time{},
+		leadWake:     map[string][]string{},
 		chats:        map[string]*v1.Chat{},
 		chatOf:       map[string]string{},
 		agentUpdates: map[string]agentUpdate{},

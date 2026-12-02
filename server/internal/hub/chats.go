@@ -427,6 +427,9 @@ func (h *Hub) noteTurnEnded(session string) {
 	}
 	h.runChatJobs(c)
 	h.putChat(c)
+	if session == c.ActiveSession {
+		h.flushLeadWake(c)
+	}
 	h.reportTask(c, session)
 	h.syncAfterTurn(c.Id)
 }
@@ -475,6 +478,54 @@ func (h *Hub) reportTask(c *v1.Chat, task string) {
 	h.commit(c.ActiveSession, []*v1.TimelineItem{{
 		ItemId: id, TsMs: time.Now().UnixMilli(), Kind: &v1.TimelineItem_TaskReport{TaskReport: rep},
 	}})
+	if !rep.Waiting {
+		h.wakeLead(c, leadWakeText(rep))
+	}
+}
+
+// leadWakeText is the message that tells a lead a task it started has ended
+// a turn, so it carries on and tells the user without being asked.
+func leadWakeText(rep *v1.TaskReport) string {
+	state := "finished"
+	if rep.Failed {
+		state = "failed: " + rep.Detail
+	}
+	text := "[Tether] A task you started has " + state + ": " + rep.Title + " (" + rep.Node + ", " + rep.Folder + ", session " + rep.Session + ")."
+	if body := strings.TrimSpace(blocksText(rep.Blocks)); body != "" {
+		text += "\n\nIts last reply:\n" + clip(body, 1500)
+	}
+	return text + "\n\nTell the user in plain words what it did and what is left."
+}
+
+// wakeLead tells the chat's lead a task has ended. A lead in the middle of a
+// turn is told when that turn ends. Caller holds h.mu.
+func (h *Hub) wakeLead(c *v1.Chat, text string) {
+	lead := h.sessions[c.ActiveSession]
+	if lead == nil {
+		return
+	}
+	switch lead.State {
+	case v1.SessionState_SESSION_STATE_IDLE, v1.SessionState_SESSION_STATE_READY:
+		if _, err := h.sendMessage(&v1.SendMessage{Session: lead.Id, Text: text}, "hub"); err != nil {
+			h.log.Warn("tell lead about a task", "chat", c.Id, "err", err.Message)
+		}
+	case v1.SessionState_SESSION_STATE_RUNNING, v1.SessionState_SESSION_STATE_AWAITING_APPROVAL:
+		h.leadWake[c.Id] = append(h.leadWake[c.Id], text)
+	}
+}
+
+// flushLeadWake sends a lead the reports that arrived during its turn, as
+// one message. Caller holds h.mu.
+func (h *Hub) flushLeadWake(c *v1.Chat) {
+	pending := h.leadWake[c.Id]
+	if len(pending) == 0 {
+		return
+	}
+	delete(h.leadWake, c.Id)
+	text := strings.Join(pending, "\n\n---\n\n")
+	if _, err := h.sendMessage(&v1.SendMessage{Session: c.ActiveSession, Text: text}, "hub"); err != nil {
+		h.log.Warn("tell lead about tasks", "chat", c.Id, "err", err.Message)
+	}
 }
 
 // reportLimit is how much of a task's last reply goes into its report, in

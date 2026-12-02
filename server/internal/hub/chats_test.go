@@ -426,3 +426,43 @@ func TestDeletingAChatKeepsItsSessions(t *testing.T) {
 		t.Errorf("deleting twice: %d", status)
 	}
 }
+
+func TestTheLeadIsToldWhenATaskEnds(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	agent, ctx := dialAgent(t, h, srv.URL)
+	c := postChat(t, srv, "/api/v1/chats", `{"prompt":"ship the release","target":{"node":"laptop","cwd":"/src/tether"}}`)
+	lead := nextCommand(t, agent, ctx, isStart).GetStart().Session
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"start_session","arguments":{"prompt":"run the tests","node":"laptop","cwd":"/src/tether","chat":"`+c.Id+`"}}}`)
+	toolText(t, m)
+	task := nextCommand(t, agent, ctx, isStart).GetStart().Session
+
+	setLead := func(state v1.SessionState) {
+		h.mu.Lock()
+		h.sessions[lead].State = state
+		h.mu.Unlock()
+	}
+	endTask := func(id string) {
+		h.mu.Lock()
+		h.commit(task, []*v1.TimelineItem{{ItemId: id, TsMs: time.Now().UnixMilli(), Kind: &v1.TimelineItem_Markdown{Markdown: &v1.Markdown{Blocks: []*v1.Block{{Kind: &v1.Block_Paragraph{Paragraph: &v1.Paragraph{Spans: []*v1.Span{{Text: "result " + id}}}}}}}}}})
+		h.noteTurnEnded(task)
+		h.mu.Unlock()
+	}
+
+	setLead(v1.SessionState_SESSION_STATE_READY)
+	endTask("m1")
+	got := nextCommand(t, agent, ctx, isSend).GetSend()
+	if got.Session != lead || !strings.Contains(got.Text, "result m1") || !strings.Contains(got.Text, "Tell the user") {
+		t.Fatalf("an idle lead should be told what the task said: %+v", got)
+	}
+
+	setLead(v1.SessionState_SESSION_STATE_RUNNING)
+	endTask("m2")
+	h.mu.Lock()
+	queued := len(h.leadWake[c.Id])
+	h.noteTurnEnded(lead)
+	h.mu.Unlock()
+	got = nextCommand(t, agent, ctx, isSend).GetSend()
+	if queued != 1 || got.Session != lead || !strings.Contains(got.Text, "result m2") {
+		t.Fatalf("a busy lead is told when its turn ends: queued=%d %+v", queued, got)
+	}
+}
