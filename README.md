@@ -4,6 +4,8 @@
 
 **Every Claude Code session on every machine you own, in one app.**
 
+> **Note:** the Flutter app is **discontinued**. OpenCode is the client; core ships no app and the app is not part of install or release. The app code stays in `app/` for reference.
+
 A self-hosted control plane for [Claude Code](https://claude.com/claude-code): watch, steer and approve work from your phone or desktop, over your own Tailscale network. Nothing is public and nothing leaves your tailnet.
 
 [![CI](https://github.com/Mahaveer86619/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahaveer86619/tether/actions/workflows/ci.yml)

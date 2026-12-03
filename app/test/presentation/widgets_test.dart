@@ -529,10 +529,12 @@ void main() {
       repo.emitHub(snapshotWith([session('s1')], nodes: const [
         Node(name: 'minipc', online: true, os: 'linux', agentVersion: '0.15.0'),
         Node(name: 'laptop', online: true, os: 'windows', agentVersion: '0.13.0'),
+        Node(name: 'desk', online: true, os: 'windows', agentVersion: '0.15.0', catchingUp: true),
       ]).copyWith(hubVersion: '0.15.0', hubNode: 'minipc'));
       await pumpApp(tester, const Size(1400, 1400));
       await tester.tap(find.byKey(const Key('nav-devices')));
       await settle(tester);
+      expect(find.textContaining('Catching up'), findsOneWidget, reason: 'desk is still bringing the hub up to date');
       expect(find.byKey(const Key('hub-card')), findsOneWidget);
       expect(find.textContaining('Hub 0.15.0'), findsOneWidget);
       expect(find.byKey(const Key('update-laptop')), findsOneWidget, reason: 'its agent is older than the hub');

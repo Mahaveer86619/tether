@@ -2,7 +2,7 @@
 
 The docs are grouped by what you are doing: **product/** (what Tether is and what is next), **design/** (how it should look), **architecture/** (how it works), **plans/** (designed, not built) and **operations/** (running and releasing it).
 
-Start with [overview.md](product/overview.md) for what Tether is made of and how a chat becomes work on a device, then [features.md](product/features.md) for what exists and what is pending.
+Start with [overview.md](product/overview.md) for what Tether is made of and how a chat becomes work on a device, then [features.md](product/features.md) for what exists and what is pending. The Flutter app is **discontinued** (OpenCode is the client); app-only flows are marked as such.
 
 ## Getting started
 
@@ -10,6 +10,7 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 |---|---|
 | [getting-started/](getting-started/README.md) | Which path to take, and what every setup needs |
 | [using-releases.md](getting-started/using-releases.md) | Install from a GitHub release: hub, agents, apps, pairing, updating, troubleshooting |
+| [opencode.md](getting-started/opencode.md) | OpenCode as the client: connect Tether MCP, models, end-to-end flow, security |
 | [from-source.md](getting-started/from-source.md) | Clone, build, test and run every part |
 | [contributing.md](getting-started/contributing.md) | Where things live, conventions, branches and pull requests |
 
@@ -36,6 +37,7 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 | [hosting.md](architecture/hosting.md) | How sessions run (tmux, headless, your own terminal) and how hooks track their state and approvals |
 | [sessions.md](architecture/sessions.md) | How Claude Code sessions are discovered, started, mirrored, resumed and forked |
 | [chats.md](architecture/chats.md) | Chats: how they map to sessions, where they run (targets), the lead and its tasks, the context store |
+| [devices.md](architecture/devices.md) | The device registry: node state (online, offline, catching up) from heartbeats, and Tailscale read only in the background |
 | [security.md](architecture/security.md) | Trust boundaries, auth, sandboxing, approvals |
 | [jobs.md](architecture/jobs.md) | Jobs: processes agents supervise (stop, pause, resume, logs, secrets), and device hardware |
 | [app.md](architecture/app.md) | The Flutter app: layers, error handling, caching, background sync, every view |
@@ -50,6 +52,8 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 | [token-pool.md](plans/token-pool.md) | Tracking tokens and the 5-hour, day and week limits, learning when you use Tether, scheduling long work into your free time, and a pool where free frames are offered and booked between users |
 | [teams.md](plans/teams.md) | Projects as real objects with a project chat and spawned sessions in the sidebar, one-off chats kept quiet, then users, workspaces, roles and lent devices |
 | [core-first-v1.md](plans/core-first-v1.md) | **The v1 direction**: core as the MVP on every device, apps optional, Herdr as an external client, hub-started chats, main/sub-agents, token routing and split release tracks |
+| [opencode-setup-app.md](plans/opencode-setup-app.md) | The small Rust setup and admin app (four-step onboarding), the OpenCode bridge on every device, and removing chats from core |
+| [hub-central-v1.md](plans/hub-central-v1.md) | **Current plan**: OpenCode as the client with core as its MCP (apps discontinued), lead woken when a task ends, hub-only chats, one workspace per project directory, heartbeat device registry, offline sync, one-command install; work list and order |
 | [harness.md](plans/harness.md) | What Tether is as a harness, what a harness has, what Tether has and adds, and the order of what is missing |
 | [prompt-desk.md](plans/prompt-desk.md) | Rewind a chat to an earlier prompt, saved rules, searching and running skills (scripts included), insights from your own data, context management |
 | [shared-workspace.md](plans/shared-workspace.md) | A real-time workspace held on the hub and kept in step on every device, and jobs (servers, long scripts) that run on any device and can be paused and resumed |

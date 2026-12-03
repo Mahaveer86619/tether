@@ -219,8 +219,10 @@ func (h *Hub) fileLongText(session, text string) (string, *v1.Artifact, *opError
 	if err := h.addArtifact(a); err != nil {
 		return "", nil, err
 	}
-	return "My message is long, so it is in the attached file " + name + ". Read it and respond to it.", a, nil
+	return longNotePrefix + " " + name + ". Read it and respond to it.", a, nil
 }
+
+const longNotePrefix = "My message is long, so it is in the attached file"
 
 var longNote = regexp.MustCompile(`^My message is long, so it is in the attached file (message-[\w-]+\.md)\. Read it and respond to it\.`)
 

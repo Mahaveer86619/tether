@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,6 +44,9 @@ type Config struct {
 	// Accept apps and agents without a token when they connect from a
 	// machine owned by the hub machine's own Tailscale user.
 	TrustTailnet bool
+	// Tailscale login names, besides the hub machine's own user, whose
+	// machines TrustTailnet also lets in as the owner.
+	TrustTailnetLogins []string
 	// Where the hub keeps files: the artifact store lives under it.
 	DataDir string
 	// Releases to serve; defaults to <DataDir>/updates.
@@ -111,16 +115,24 @@ type Hub struct {
 	grants       map[string]map[string]*v1.DeviceGrant // node -> user -> what they may run there
 	slots        map[string][]*v1.DeviceSlot           // node -> booked time slots
 	fails        map[string][]time.Time
-	notifyCh     chan struct{} // closed when a notification is added, see notify.go
-	notifyURL    string        // where the notification tunnel can be reached, see tunnel.go
-	prefs        *v1.Preferences
-	plans        map[string]*v1.PlanUsage // node -> its latest /usage report
-	keyOnce      sync.Once
-	linkKey      []byte
+	// Task reports a chat's lead has not been told about yet because it was
+	// in the middle of a turn; sent to it when that turn ends.
+	leadWake  map[string][]string
+	notifyCh  chan struct{} // closed when a notification is added, see notify.go
+	notifyURL string        // where the notification tunnel can be reached, see tunnel.go
+	prefs     *v1.Preferences
+	plans     map[string]*v1.PlanUsage // node -> its latest /usage report
+	keyOnce   sync.Once
+	linkKey   []byte
 
+	// The last background tailscale read; see registry.go.
 	tsMu     sync.Mutex
 	tsStatus *tailnet.Status
 	tsAt     time.Time
+	tsErr    string
+
+	seenSaved map[string]int64 // node -> the last-seen time last written to the store
+	runCtx    atomic.Pointer[context.Context]
 
 	sent        map[string][]sentMsg         // session -> messages sent through the hub
 	keptSources map[string]map[string]string // session -> item -> source, across a rebuild
@@ -144,6 +156,7 @@ type Hub struct {
 	jobs     map[string]*v1.Job
 	jobLogs  map[string][]string // job -> the newest lines of its output
 	jobNodes map[string]bool     // nodes whose agent runs jobs, see jobs.go
+	jobCh    chan struct{}       // closed and replaced when a job changes, for wait_for_job
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it
@@ -183,12 +196,15 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		grants:       map[string]map[string]*v1.DeviceGrant{},
 		slots:        map[string][]*v1.DeviceSlot{},
 		fails:        map[string][]time.Time{},
+		leadWake:     map[string][]string{},
 		chats:        map[string]*v1.Chat{},
 		chatOf:       map[string]string{},
 		agentUpdates: map[string]agentUpdate{},
 		jobs:         map[string]*v1.Job{},
 		jobLogs:      map[string][]string{},
 		jobNodes:     map[string]bool{},
+		jobCh:        make(chan struct{}),
+		seenSaved:    map[string]int64{},
 	}
 	devices, err := st.Devices()
 	if err != nil {
@@ -208,7 +224,8 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		return nil, err
 	}
 	for _, n := range nodes {
-		n.Online, n.RunningSessions = false, 0
+		setState(n, v1.NodeState_NODE_STATE_OFFLINE)
+		n.RunningSessions = 0
 		h.nodes[n.Node] = n
 	}
 	sessions, err := st.Sessions()
@@ -277,6 +294,8 @@ func (h *Hub) Run(ctx context.Context) {
 	go h.backupLoop(ctx)
 	go h.updateLoop(ctx)
 	go h.historyLoop(ctx)
+	go h.tailnetLoop(ctx)
+	h.runCtx.Store(&ctx)
 	t := time.NewTicker(flushInterval)
 	defer t.Stop()
 	for {
@@ -714,8 +733,10 @@ func (h *Hub) serveAgent(conn *wire.Conn, st *v1.NodeStatus, device, ip string) 
 	h.agents[node] = conn
 	h.agentDevices[node] = device
 	h.agentIPs[node] = ip
-	st.Online, st.LastSeenMs = true, time.Now().UnixMilli()
+	st.LastSeenMs = time.Now().UnixMilli()
+	setState(st, v1.NodeState_NODE_STATE_CATCHING_UP)
 	h.putNode(st)
+	h.catchUp(node, conn)
 	h.scanRoots(node)
 	h.requestHistory(node)
 	for s, set := range h.subs {
@@ -734,7 +755,8 @@ func (h *Hub) serveAgent(conn *wire.Conn, st *v1.NodeStatus, device, ip string) 
 		delete(h.agents, node)
 		if n := h.nodes[node]; n != nil {
 			n = proto.Clone(n).(*v1.NodeStatus)
-			n.Online, n.RunningSessions, n.LastSeenMs = false, 0, time.Now().UnixMilli()
+			n.RunningSessions, n.LastSeenMs = 0, time.Now().UnixMilli()
+			setState(n, v1.NodeState_NODE_STATE_OFFLINE)
 			h.putNode(n)
 		}
 		h.dropNode(node)
@@ -835,8 +857,10 @@ func (h *Hub) onAgent(node string, f *v1.Frame) {
 		h.noteHistorySynced(node, b.HistorySynced.AtMs)
 	case *v1.Frame_NodeStatus:
 		st := b.NodeStatus
-		st.Node, st.Online, st.LastSeenMs = node, true, time.Now().UnixMilli()
+		st.Node, st.LastSeenMs, st.State = node, time.Now().UnixMilli(), v1.NodeState_NODE_STATE_UNSPECIFIED
 		h.putNode(st)
+	case *v1.Frame_Heartbeat:
+		h.noteHeartbeat(node)
 	}
 }
 
@@ -847,6 +871,9 @@ func (h *Hub) mergeSession(in *v1.SessionInfo) {
 	if cur != nil {
 		in.Todos, in.LastCostUsd = cur.Todos, cur.LastCostUsd
 		in.Title = firstNonEmpty(in.Title, cur.Title)
+		if hubPreamble(in.Title) && cur.Title != "" {
+			in.Title = cur.Title
+		}
 		in.Cwd = firstNonEmpty(in.Cwd, cur.Cwd)
 		in.GitBranch = firstNonEmpty(in.GitBranch, cur.GitBranch)
 		in.Model = firstNonEmpty(in.Model, cur.Model)
@@ -1144,14 +1171,30 @@ func (h *Hub) putNode(st *v1.NodeStatus) {
 	} else if old := h.nodes[st.Node]; old != nil {
 		st.Ip = old.Ip
 	}
-	// Agents don't report it; the hub keeps it across their updates.
-	if old := h.nodes[st.Node]; old != nil && st.HistorySyncedMs == 0 {
-		st.HistorySyncedMs = old.HistorySyncedMs
+	// Agents don't report these; the hub keeps them across their updates.
+	old := h.nodes[st.Node]
+	if old != nil {
+		if st.HistorySyncedMs == 0 {
+			st.HistorySyncedMs = old.HistorySyncedMs
+		}
+		st.TailnetName = firstNonEmpty(st.TailnetName, old.TailnetName)
 	}
+	if st.State == v1.NodeState_NODE_STATE_UNSPECIFIED {
+		switch {
+		case !st.Online:
+			st.State = v1.NodeState_NODE_STATE_OFFLINE
+		case old != nil && old.State == v1.NodeState_NODE_STATE_CATCHING_UP:
+			st.State = old.State
+		default:
+			st.State = v1.NodeState_NODE_STATE_ONLINE
+		}
+	}
+	setState(st, st.State)
 	h.nodes[st.Node] = st
 	if err := h.store.PutNode(st); err != nil {
 		h.log.Error("store node", "node", st.Node, "err", err)
 	}
+	h.seenSaved[st.Node] = st.LastSeenMs
 	h.broadcast(&v1.Frame{Body: &v1.Frame_NodeStatus{NodeStatus: proto.Clone(st).(*v1.NodeStatus)}})
 	if st.Online {
 		h.maybeUpdateAgent(st.Node)

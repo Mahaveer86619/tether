@@ -325,6 +325,7 @@ func (h *Hub) forgetJob(id string) *opError {
 	gone := proto.Clone(j).(*v1.Job)
 	gone.Spec = nil
 	h.broadcast(&v1.Frame{Body: &v1.Frame_Job{Job: gone}})
+	h.wakeJobs()
 	return nil
 }
 
@@ -414,6 +415,18 @@ func (h *Hub) putJob(j *v1.Job) {
 		h.log.Error("store job", "job", j.Id, "err", err)
 	}
 	h.broadcast(&v1.Frame{Body: &v1.Frame_Job{Job: proto.Clone(j).(*v1.Job)}})
+	h.wakeJobs()
+}
+
+// wakeJobs releases every wait_for_job caller so it can look again. Caller
+// holds h.mu.
+func (h *Hub) wakeJobs() {
+	if h.jobCh == nil {
+		h.jobCh = make(chan struct{})
+		return
+	}
+	close(h.jobCh)
+	h.jobCh = make(chan struct{})
 }
 
 // nodeHost is the name a node is reached by on the tailnet: its MagicDNS
@@ -425,9 +438,7 @@ func (h *Hub) nodeHost(node string) string {
 	if h.tsMu.TryLock() {
 		st := h.tsStatus
 		h.tsMu.Unlock()
-		if st == nil {
-			go h.ownDevice("")
-		} else {
+		if st != nil {
 			if st.Self != nil && local {
 				if name := strings.TrimSuffix(st.Self.DNSName, "."); name != "" {
 					return name

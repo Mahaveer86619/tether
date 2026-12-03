@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,6 +28,7 @@ func main() {
 	certFile := flag.String("tls-cert", "", "serve TLS with this certificate (e.g. from Let's Encrypt) instead of a self-signed one")
 	keyFile := flag.String("tls-key", "", "private key for -tls-cert")
 	insecure := flag.Bool("insecure", false, "allow plain HTTP on a public address (not recommended)")
+	trustLogins := flag.String("trust-tailnet-logins", "", "comma-separated Tailscale logins whose machines are also trusted as the owner with -trust-tailnet, e.g. a teammate on their own tailnet account")
 	trustTailnet := flag.Bool("trust-tailnet", false, "let apps and agents on machines owned by this machine's Tailscale user connect without a token")
 	updateFeed := flag.String("update-feed", "https://github.com/Mahaveer86619/tether/releases/latest/download/core-latest.json", "a published core-latest.json to poll for releases; empty turns polling off")
 	updatesDir := flag.String("updates-dir", "", "where releases are kept and served from (default: updates next to the database)")
@@ -88,7 +90,7 @@ func main() {
 	}
 	defer st.Close()
 
-	h, err := hub.New(hub.Config{Token: token, Version: version.Version, Log: log, CertFingerprint: fp, TrustTailnet: *trustTailnet, DataDir: filepath.Dir(*dbPath),
+	h, err := hub.New(hub.Config{Token: token, Version: version.Version, Log: log, CertFingerprint: fp, TrustTailnet: *trustTailnet, TrustTailnetLogins: splitLogins(*trustLogins), DataDir: filepath.Dir(*dbPath),
 		UpdatesDir: *updatesDir, UpdateFeed: *updateFeed, AutoUpdateAgents: *autoAgents,
 		HistoryRedact: *redact, HistoryKeepDays: *keepDays, HistoryMaxMB: *maxMB, NotifyBodiesOnTunnel: *notifyBodies, BrainURL: *brainURL}, st)
 	if err != nil {
@@ -134,4 +136,14 @@ func main() {
 		log.Error("serve", "err", err)
 		os.Exit(1)
 	}
+}
+
+func splitLogins(s string) []string {
+	var out []string
+	for _, l := range strings.Split(s, ",") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
 }

@@ -73,7 +73,7 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 | `PUT` / `DELETE /api/v1/workspaces` | `WorkspaceRoot {node, path}` | `Workspaces`. Adds or removes a root. |
 | `GET /api/v1/usage` | | `UsageSummary`: each node's plan limits (`PlanUsage`) and tokens for the last 5 hours, today and 7 days; the week's sessions, most tokens first |
 | `PUT /api/v1/preferences` | `Preferences {themeMode, palette, accent}` | `Ack`. App settings shared by every client; sent to all of them as a `preferences` frame, and included in `Welcome`. |
-| `GET /api/v1/tailnet` | | `Tailnet {devices, error}`. Every machine in the hub's `tailscale status`, with the Tether node and apps connected from it. |
+| `GET /api/v1/tailnet` | | `Tailnet {devices, error}`. The device registry: every node the caller may see with its `state` and last-seen from heartbeats, placed on its machine from the hub's last background `tailscale status` read, with the apps connected from it; the admin also sees the tailnet's other machines. No request reads Tailscale. See [devices.md](devices.md). |
 | `DELETE /api/v1/devices/{id}` | | `Ack`. Revokes the device and closes its connections. |
 | `GET /api/v1/pages?session=` | | `PageList`: pages sessions made under `.tether/pages/<name>/`, newest first, each with a 7-day signed `url` to its `index.html` |
 | `GET /p/{session}/{name}/{exp}/{sig}/{file}` | | The page's newest version of that file. No token: the signature is the credential. Served with `Content-Security-Policy: sandbox …`, so the page runs as an opaque origin. |
@@ -82,7 +82,8 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 | `GET /api/v1/codebases/{id}/snapshots` | | `SnapshotList`, newest first |
 | `GET /api/v1/chats` | | `ChatList`, newest first. Also in `Welcome.chats`, and pushed as `chat` frames when one changes. See [chats.md](chats.md). |
 | `POST /api/v1/chats` | `CreateChat {prompt, target, attachments, model, capability, permissionMode, title, clientId, profile, mode}` or `{session}` | `Chat`. Starts the chat's first session where `target` says (or makes a chat of an existing session). In v1 this is the canonical hub-owned creation path for every client: `profile` names a core agent profile, `mode` is `main` or `subagent`, and `capability` lets core pick a model. |
-| `PATCH /api/v1/chats/{id}` | `UpdateChat {title?, archived?}` | `Chat`. An empty title hands naming back to the title job. |
+| `PATCH /api/v1/chats/{id}` | `UpdateChat {title?, archived?}` | `Chat`. An empty title hands naming back to the title job. A name another of the owner's chats has is refused with `name_taken` 409. |
+| `POST /api/v1/chats/merge?apply=true` | | Admin only. Plain JSON `{applied, backup, groups:[{title, keep, fold, active, sessions}], titles:[{session, from, to}]}`. Without `apply`, only says what it would do. See [chats.md](chats.md#merging-chats). |
 | `POST /api/v1/chats/{id}/messages` | `SendMessage {text, attachments, clientId}` | `Ack {session}`: the active session, or a new one at the chat's target if that one is gone. |
 | `POST /api/v1/chats/{id}/target` | `SetChatTarget {target, move, text}` | `Chat`. With `move`, the conversation carries over to a new session there. |
 | `POST /api/v1/chats/{id}/links` | `LinkSession {session, role, unlink}` | `Chat` |
@@ -104,7 +105,7 @@ The same commands are available over HTTP, with `Authorization: Bearer <TETHER_T
 
 Agents also use the `SyncProject` command and its `SyncResult` frame (push the folder to the hub's repository, or pull it; see [remote-projects.md](../plans/remote-projects.md)), and `POST /api/v1/codebases/found` (`FoundCodebases`, what a scan of the workspace roots found), `POST /api/v1/codebases/{id}/manifest` (a `SnapshotManifest`; answers `MissingBlobs`), `PUT /api/v1/blobs/{sha}` (one file, checked against its hash), `POST /api/v1/codebases/{id}/snapshots` (records the snapshot), `POST /api/v1/codebases/{id}/error`, and `PUT /api/v1/codebases/{id}/env` (`EnvFiles`, sealed into the vault). To restore, the hub machine's agent reads `GET /api/v1/snapshots/{id}/manifest`, `GET /api/v1/blobs/{sha}` and `GET /api/v1/codebases/{id}/env/files`; the last one only answers requests from the hub's own machine.
 
-Errors are an `Error {code, message}` body with a matching status: `unauthorized` 401, `invalid_code` 401, `invalid` 400, `unknown_model` 400, `unknown_profile` 400, `quota_exhausted` 503, `not_found` 404, `terminal_active` 409, `busy` 409, `rate_limited` 429, `node_offline` 503.
+Errors are an `Error {code, message}` body with a matching status: `unauthorized` 401, `invalid_code` 401, `invalid` 400, `unknown_model` 400, `unknown_profile` 400, `quota_exhausted` 503, `not_found` 404, `name_taken` 409, `terminal_active` 409, `busy` 409, `rate_limited` 429, `node_offline` 503.
 
 ## Core-owned routing
 
@@ -116,6 +117,10 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 
 `POST /mcp` takes one JSON-RPC message with `Authorization: Bearer <TETHER_TOKEN>`. `tools/list` returns these tools; `hc schema` in Herdr exposes the same OpenRPC view through a bridge.
 
+**Robustness (minimal, #76).** `ping` answers `{}`. `initialize` reports `serverInfo` version plus the hub's core compatibility range. Tool errors return `isError: true` with a readable message (not a crash); the hub audits each call with the caller. **Every tool result is size-capped** (256 KiB, truncated with `...[truncated]`). `list_sessions` reports `chat`, `unlinked_only`, and `attach_session` links/unlinks. `smoke` runs a harmless scratch check on a device. (Idempotent `start_job` client keys and fully structured error codes are not yet provided; OAuth-for-MCP and session resumption are deferred.)
+
+`initialize` returns the capability guide as `instructions`: what this hub can and cannot do, built from live state (tools, profiles, budgets, devices, version), so any model starts from the truth rather than a stale description. `GET /llms.txt` serves the same text as plain text to a token holder; it has no address, account name or secret. `tether_guide` with topic `overview` returns it too.
+
 | Tool | Does |
 |---|---|
 | `list_profiles` | The core profile catalog: ids, kinds, commands, capabilities and protocol. |
@@ -123,8 +128,12 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 | `token_status` | The caller's shared budgets, quota states, privacy notes, last decision and recent usage events. |
 | `budget_set` | Admin only: change rank, budget, enabled flag or quota state for every device. |
 | `create_chat` | Start a hub-owned chat: `mode` (`main`/`subagent`), `profile`, `model`, `capability`, target and first prompt. |
+| `list_chats` | The caller's chats, each with its sessions oldest first, how each joined, and which one is active. |
 | `delegate_task` | Start a bounded sub-agent in an existing chat; accepts the same profile/model/capability choices. |
 | `wait_for_subagents`, `collect_results`, `cancel_task` | Wait for, gather or stop delegated work without touching the main session. |
+| `tether_guide` | Explain how Tether works and list the live tools; topic `overview` is the capability guide. |
+| `job_status`, `job_logs` | See jobs and their state, including `ended_ms` and a short log tail. |
+| `wait_for_job`, `wait_for_jobs` | Block until one job, or several (`any` or `all`), finish or the timeout; a timeout returns the state, not an error. |
 
 A Herdr bridge calls `pick_model` when a pane needs a model, then `create_chat` (or `delegate_task` for a child). `pane.report_agent` and `pane.report_metadata` record the chosen profile and model; Herdr's `session.snapshot` and `events.subscribe` reconcile the pane after reconnect. `hc connect` speaks the same NDJSON JSON-RPC, so `hc send` and `hc wait --children all` work against the mapped sessions. The bridge contract, auth and reconnection rules are in [herdr-bridge.md](herdr-bridge.md). To restore a CLI session outside the hub: `agy --conversation <id>` for Antigravity, or `opencode --session <id>`; a fresh OpenCode task is `opencode run --model opencode/big-pickle "<prompt>"`.
 
@@ -259,6 +268,6 @@ A `DeviceGrant` carries `access` (`full` or `jobs`), optional `startHour`, `endH
 
 A booked slot gives its user access for that block; the device owner always keeps priority. The scheduler dispatches waiting jobs when their grant window or booked slot opens, and pauses non-owner jobs when it closes.
 
-MCP tools: `start_job`, `job_status`, `job_logs`, `stop_job`, `pause_job`, `resume_job`.
+MCP tools: `start_job`, `job_status`, `job_logs`, `wait_for_job`, `wait_for_jobs`, `stop_job`, `pause_job`, `resume_job`. `job_status` reports `ended_ms` and a short `log_tail`, and a hint while the job still runs; `wait_for_job` and `wait_for_jobs` block until it ends (or the timeout, at most 900 seconds) instead of polling.
 
 `nodeStatus` also carries the machine's hardware: `gpus [{name, memoryBytes}]`, `memoryBytes`, `cpus`, and the node's `slots` and (to its owner) `grants`.

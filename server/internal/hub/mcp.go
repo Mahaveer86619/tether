@@ -24,6 +24,7 @@ const (
 	mcpProtocol   = "2025-06-18"
 	mcpSource     = "Claude (Tether MCP)"
 	mcpReadLimit  = 256 << 10
+	mcpMaxOutput  = 256 << 10
 	mcpWaitMax    = 900
 	mcpWaitPoll   = time.Second
 	mcpItemsShown = 20
@@ -44,7 +45,9 @@ type mcpTool struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
-	call        func(h *Hub, caller identity, args map[string]any) (string, error)
+	// Example is one call's arguments, so a model can copy the shape.
+	Example string `json:"example,omitempty"`
+	call    func(h *Hub, caller identity, args map[string]any) (string, error)
 }
 
 func schema(required []string, props map[string]string) map[string]any {
@@ -62,248 +65,304 @@ func schema(required []string, props map[string]string) map[string]any {
 // Tools that change what every user gets.
 var mcpAdminOnly = map[string]bool{"update_skill": true, "save_insight": true, "budget_set": true}
 
-var mcpTools = []mcpTool{
-	{
-		Name:        "list_skills",
-		Description: "The skills Tether has learned from the user's repeated requests: name and when to use each. Read one with read_skill before doing a task it fits.",
-		InputSchema: schema(nil, nil),
-		call:        (*Hub).mcpListSkills,
-	},
-	{
-		Name:        "read_skill",
-		Description: "The text of a skill: what to run, in what order, and what to report. Follow it. If a step fails or is wrong, fix the skill with update_skill.",
-		InputSchema: schema([]string{"name"}, map[string]string{"name": "string: the skill's name from list_skills"}),
-		call:        (*Hub).mcpReadSkill,
-	},
-	{
-		Name: "propose_skill",
-		Description: "Save a new skill for the user to approve in the Tether app. skill_md is a whole SKILL.md: front matter with name and description, then the steps. " +
-			"It is checked, and refused if it holds anything that looks like a secret.",
-		InputSchema: schema([]string{"skill_md", "mutating"}, map[string]string{
-			"skill_md": "string: the whole SKILL.md",
-			"mutating": "boolean: true if any step changes something",
-			"source":   "string: the request it was learned from",
-		}),
-		call: (*Hub).mcpProposeSkill,
-	},
-	{
-		Name:        "update_skill",
-		Description: "Correct an approved skill: a step failed, the output was not what it said, or the user told you. This makes a new version; the old one is kept and the user can go back to it.",
-		InputSchema: schema([]string{"name", "skill_md", "note"}, map[string]string{
-			"name":     "string: the skill's name",
-			"skill_md": "string: the whole corrected SKILL.md, with the same name",
-			"note":     "string: what was wrong, in a sentence",
-		}),
-		call: (*Hub).mcpUpdateSkill,
-	},
-	{
-		Name:        "tether_guide",
-		Description: "How Tether works: its parts, where it keeps its data (the tables and how to read them), what is built, and these tools. Topics: overview, data, features, tools. Read data before analysing what Tether saved.",
-		InputSchema: schema(nil, map[string]string{"topic": "string: overview, data, features or tools (default overview)"}),
-		call:        (*Hub).mcpGuide,
-	},
-	{
-		Name:        "list_rules",
-		Description: "The user's standing rules for how to work (for example no comments in code, keep docs current). They are already in your instructions; read them again with this when a long conversation may have lost them. Pass node and cwd for the folder you work in.",
-		InputSchema: schema(nil, map[string]string{"node": "string: the machine you work on", "cwd": "string: the folder you work in"}),
-		call:        (*Hub).mcpListRules,
-	},
-	{
-		Name: "save_insight",
-		Description: "Save an Insights report (an analysis of how the user works with Tether) for the user to read in the app: a summary and recommendations of rules, skills and context changes. " +
-			"Use it only when your instructions ask for an Insights analysis; nothing is applied until the user taps it.",
-		InputSchema: saveInsightSchema,
-		call:        (*Hub).mcpSaveInsight,
-	},
-	{
-		Name:        "list_nodes",
-		Description: "The machines connected to Tether: name, OS, whether online, and which one is the hub's own machine (where hub sessions run).",
-		InputSchema: schema(nil, nil),
-		call:        (*Hub).mcpListNodes,
-	},
-	{
-		Name:        "list_sessions",
-		Description: "Claude Code sessions across machines, newest first: id, title, machine, state, folder.",
-		InputSchema: schema(nil, map[string]string{
-			"node":      "string: only this machine",
-			"live_only": "boolean: only sessions with a running Claude Code process",
-			"limit":     "integer: at most this many (default 20)",
-		}),
-		call: (*Hub).mcpListSessions,
-	},
-	{
-		Name:        "start_session",
-		Description: "Start a Claude Code session with a first prompt. Without node it runs on the hub's machine in a scratch folder. Returns the session id; use wait_for_session to get the result.",
-		InputSchema: schema([]string{"prompt"}, map[string]string{
-			"prompt":    "string: what the new session should do",
-			"title":     "string: a short title for the task, 3 to 6 words, shown in the chat's task list instead of the prompt",
-			"node":      "string: the machine to run on; omit for a hub session",
-			"cwd":       "string: folder on that machine (default: its home folder)",
-			"model":     "string: e.g. sonnet, opus, haiku",
-			"chat":      "string: the Tether chat you are working in, if your instructions name one; the session then shows in that chat",
-			"needs_gpu": "boolean: the task needs a GPU; without node, a machine with one is picked",
-		}),
-		call: (*Hub).mcpStartSession,
-	},
-	{
-		Name:        "create_chat",
-		Description: "Create a hub-owned chat from a shell or any MCP client. The hub picks or confirms the target, starts the main session and returns the chat id; reconnecting clients reattach to that chat.",
-		InputSchema: schema([]string{"prompt"}, map[string]string{
-			"prompt":          "string: the first message",
-			"node":            "string: machine to run on; omit to let the hub pick",
-			"cwd":             "string: folder on that machine",
-			"scratch":         "boolean: run in a fresh scratch folder on the hub's machine",
-			"profile":         "string: core profile id from list_profiles; default claude-main",
-			"mode":            "string: main or subagent (default main)",
-			"title":           "string: short title; the hub derives one when unset",
-			"model":           "string: pin a model, e.g. opencode/big-pickle; omit to let core pick",
-			"capability":      "string: long_context, reasoning, read, edit, test, review or vision",
-			"permission_mode": "string: Claude Code permission mode",
-		}),
-		call: (*Hub).mcpCreateChat,
-	},
-	{
-		Name:        "list_profiles",
-		Description: "The core engine profiles a chat may use: id, kind, command, capabilities, context window and whether it is a free tier. Ranking and budgets are owned by core, not by the caller.",
-		InputSchema: schema(nil, nil),
-		call:        (*Hub).mcpListProfiles,
-	},
-	{
-		Name:        "pick_model",
-		Description: "Ask core which profile and model it would choose for a task. Use this in Herdr or any MCP client to preview the same auto-picker create_chat and delegate_task use; ranking, free-tier health and budgets are core-owned.",
-		InputSchema: schema(nil, map[string]string{
-			"mode":       "string: main or subagent (default subagent)",
-			"profile":    "string: core profile id; omit for core to pick",
-			"model":      "string: pin a model, e.g. big-pickle or opencode/deepseek-v4.1-flash-free",
-			"capability": "string: long_context, reasoning, read, edit, test, review or vision",
-		}),
-		call: (*Hub).mcpPickModel,
-	},
-	{
-		Name:        "token_status",
-		Description: "The caller's shared token state: every provider and free model, rank, enabled flag, budget, used and remaining tokens, quota state, privacy notes and the last routing decision. The same state is in Welcome and GET /api/v1/token/status.",
-		InputSchema: schema(nil, nil),
-		call:        (*Hub).mcpTokenStatus,
-	},
-	{
-		Name:        "budget_set",
-		Description: "Admin only: change a provider or model's rank, budget, enabled flag or quota state. Set quota_state to exhausted to make core fall back to the next ranked model on every device.",
-		InputSchema: schema([]string{"provider"}, map[string]string{
-			"provider":      "string: provider id, e.g. opencode",
-			"model":         "string: model id; empty changes every model of the provider",
-			"budget_tokens": "integer: 0 means unlimited",
-			"rank":          "integer: higher ranks are tried first",
-			"enabled":       "boolean: allow or block routing to it",
-			"quota_state":   "string: ok, near_limit, exhausted or unavailable",
-		}),
-		call: (*Hub).mcpBudgetSet,
-	},
-	{
-		Name:        "delegate_task",
-		Description: "Start a bounded sub-agent task inside an existing chat. Prefer a large-context free-tier profile for reading a codebase; the hub enforces device and token policy. Returns a task id and session id.",
-		InputSchema: schema([]string{"chat", "prompt"}, map[string]string{
-			"chat":       "string: the chat the main agent is working in",
-			"prompt":     "string: one bounded task for the sub-agent",
-			"node":       "string: machine to run on; omit for the hub's machine",
-			"cwd":        "string: folder on that machine",
-			"profile":    "string: sub-agent profile from list_profiles; core picks when unset",
-			"model":      "string: pin a model from token_status, e.g. opencode/big-pickle",
-			"capability": "string: long_context, read, edit, test, review or vision",
-			"title":      "string: 3 to 6 words, shown instead of the prompt",
-			"needs_gpu":  "boolean: the task needs a GPU",
-		}),
-		call: (*Hub).mcpDelegateTask,
-	},
-	{
-		Name:        "wait_for_subagents",
-		Description: "Wait until every sub-agent task in a chat has finished its turn. Returns each task's id, session, state and a short report.",
-		InputSchema: schema([]string{"chat"}, map[string]string{
-			"chat":            "string: the chat id",
-			"timeout_seconds": "integer: give up after this long (default 300, at most 900)",
-		}),
-		call: (*Hub).mcpWaitForSubagents,
-	},
-	{
-		Name:        "collect_results",
-		Description: "Collect the latest result from every sub-agent task in a chat as compact text. Use full session text only for the one whose detail you need.",
-		InputSchema: schema([]string{"chat"}, map[string]string{
-			"chat": "string: the chat id",
-			"last": "integer: recent timeline items per task (default 6)",
-		}),
-		call: (*Hub).mcpCollectResults,
-	},
-	{
-		Name:        "cancel_task",
-		Description: "Stop one delegated task without touching the chat's main session or its siblings.",
-		InputSchema: schema([]string{"task"}, map[string]string{"task": "string: task id from delegate_task"}),
-		call:        (*Hub).mcpCancelTask,
-	},
-	{
-		Name: "set_chat_target",
-		Description: "Record where a Tether chat should work: a machine and folder, or scratch for no project. " +
-			"By default Tether then carries the conversation over to a new session there, which takes over the chat.",
-		InputSchema: schema([]string{"chat"}, map[string]string{
-			"chat":    "string: the chat id from your instructions",
-			"node":    "string: the machine, as list_nodes names it",
-			"cwd":     "string: the folder on that machine",
-			"scratch": "boolean: no project; a fresh scratch folder on the hub's machine",
-			"reason":  "string: one line on why this folder, shown to the user",
-			"move":    "boolean: carry the conversation over now (default true)",
-		}),
-		call: (*Hub).mcpSetChatTarget,
-	},
-	{
-		Name:        "send_message",
-		Description: "Send a message to an existing session, as the user would.",
-		InputSchema: schema([]string{"session", "text"}, map[string]string{
-			"session": "string: session id",
-			"text":    "string: the message",
-		}),
-		call: (*Hub).mcpSendMessage,
-	},
-	{
-		Name:        "read_session",
-		Description: "A session's state and its latest conversation as text: messages, and tool calls as one line each.",
-		InputSchema: schema([]string{"session"}, map[string]string{
-			"session": "string: session id",
-			"last":    "integer: how many recent items (default 20)",
-		}),
-		call: (*Hub).mcpReadSession,
-	},
-	{
-		Name:        "wait_for_session",
-		Description: "Wait until a session finishes its current turn (or needs approval), then return its state and latest reply.",
-		InputSchema: schema([]string{"session"}, map[string]string{
-			"session":         "string: session id",
-			"timeout_seconds": "integer: give up after this long (default 300, at most 900)",
-		}),
-		call: (*Hub).mcpWait,
-	},
-	{
-		Name:        "list_artifacts",
-		Description: "Files in Tether's central artifact store: screenshots, documents and attachments sessions read, wrote or were given.",
-		InputSchema: schema(nil, map[string]string{
-			"session": "string: only this session's files",
-			"limit":   "integer: at most this many (default 50)",
-		}),
-		call: (*Hub).mcpListArtifacts,
-	},
-	{
-		Name:        "read_artifact",
-		Description: "Read a text artifact, 256 KB at a time from offset. For other files, returns its details, where an attached file sits in its session's folder, and a link that works for an hour.",
-		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: artifact id", "offset": "integer: byte to start reading from (default 0)"}),
-		call:        (*Hub).mcpReadArtifact,
-	},
-	{
-		Name:        "save_artifact",
-		Description: "Save text to the central artifact store, e.g. a report or notes to keep or hand to another session.",
-		InputSchema: schema([]string{"name", "content"}, map[string]string{
-			"name":    "string: file name, e.g. report.md",
-			"content": "string: the text",
-			"session": "string: the session it belongs to",
-		}),
-		call: (*Hub).mcpSaveArtifact,
-	},
+var mcpTools []mcpTool
+
+// Built in init so the tool table can name mcpGuide, which uses the
+// capability guide, which lists mcpTools.
+func init() {
+	mcpTools = []mcpTool{
+		{
+			Name:        "list_skills",
+			Description: "List the skills Tether has learned from the user's repeated requests: name and when to use each. Read one with read_skill before doing a task it fits.",
+			InputSchema: schema(nil, nil),
+			Example:     `{}`,
+			call:        (*Hub).mcpListSkills,
+		},
+		{
+			Name:        "read_skill",
+			Description: "Read the text of a skill: what to run, in what order, and what to report. Follow it. If a step fails or is wrong, fix the skill with update_skill.",
+			InputSchema: schema([]string{"name"}, map[string]string{"name": "string: the skill's name from list_skills"}),
+			Example:     `{"name":"deploy-web"}`,
+			call:        (*Hub).mcpReadSkill,
+		},
+		{
+			Name: "propose_skill",
+			Description: "Save a new skill for the user to approve in the Tether app. skill_md is a whole SKILL.md: front matter with name and description, then the steps. " +
+				"It is checked, and refused if it holds anything that looks like a secret.",
+			InputSchema: schema([]string{"skill_md", "mutating"}, map[string]string{
+				"skill_md": "string: the whole SKILL.md",
+				"mutating": "boolean: true if any step changes something",
+				"source":   "string: the request it was learned from",
+			}),
+			Example: `{"skill_md":"---\nname: deploy-web\ndescription: Deploy the web app\n---\n1. Build it.\n2. Deploy it.\n","mutating":true}`,
+			call:    (*Hub).mcpProposeSkill,
+		},
+		{
+			Name:        "update_skill",
+			Description: "Correct an approved skill: a step failed, the output was not what it said, or the user told you. This makes a new version; the old one is kept and the user can go back to it.",
+			InputSchema: schema([]string{"name", "skill_md", "note"}, map[string]string{
+				"name":     "string: the skill's name",
+				"skill_md": "string: the whole corrected SKILL.md, with the same name",
+				"note":     "string: what was wrong, in a sentence",
+			}),
+			Example: `{"name":"deploy-web","skill_md":"---\nname: deploy-web\ndescription: Deploy the web app\n---\n1. Build it with make.\n2. Deploy it.\n","note":"The build step missed the assets"}`,
+			call:    (*Hub).mcpUpdateSkill,
+		},
+		{
+			Name:        "tether_guide",
+			Description: "Explain how Tether works for any model: its parts, its limits, what is online, the profiles and budgets, where it keeps its data, and every tool with an example. Read topic overview first; topics are overview, data, features, tools.",
+			InputSchema: schema(nil, map[string]string{"topic": "string: overview, data, features or tools (default overview)"}),
+			Example:     `{"topic":"overview"}`,
+			call:        (*Hub).mcpGuide,
+		},
+		{
+			Name:        "list_rules",
+			Description: "List the user's standing rules for how to work (for example no comments in code, keep docs current). They are already in your instructions; read them again with this when a long conversation may have lost them. Pass node and cwd for the folder you work in.",
+			InputSchema: schema(nil, map[string]string{"node": "string: the machine you work on", "cwd": "string: the folder you work in"}),
+			Example:     `{"node":"desk","cwd":"/work/app"}`,
+			call:        (*Hub).mcpListRules,
+		},
+		{
+			Name: "save_insight",
+			Description: "Save an Insights report (an analysis of how the user works with Tether) for the user to read in the app: a summary and recommendations of rules, skills and context changes. " +
+				"Use it only when your instructions ask for an Insights analysis; nothing is applied until the user taps it.",
+			InputSchema: saveInsightSchema,
+			Example:     `{"summary":"Chats run long on weekends.","recommendations":[{"kind":"rule","title":"Ask before long runs","text":"Confirm before starting a run over an hour."}]}`,
+			call:        (*Hub).mcpSaveInsight,
+		},
+		{
+			Name:        "list_nodes",
+			Description: "List the machines connected to Tether: name, OS, online state, hardware, which one is the hub's own machine, and whether you may start Claude there.",
+			InputSchema: schema(nil, nil),
+			Example:     `{}`,
+			call:        (*Hub).mcpListNodes,
+		},
+		{
+			Name:        "list_sessions",
+			Description: "List Claude Code sessions across machines, newest first: id, title, machine, state, folder, chat.",
+			InputSchema: schema(nil, map[string]string{
+				"node":          "string: only this machine",
+				"live_only":     "boolean: only sessions with a running Claude Code process",
+				"unlinked_only": "boolean: only sessions not linked to any chat",
+				"limit":         "integer: at most this many (default 20)",
+			}),
+			Example: `{"live_only":true}`,
+			call:    (*Hub).mcpListSessions,
+		},
+		{
+			Name:        "attach_session",
+			Description: "Attach an existing session to a chat, or detach it. The session and chat must have the same owner. Use list_sessions with unlinked_only to find sessions not in any chat.",
+			InputSchema: schema([]string{"chat", "session"}, map[string]string{
+				"chat":    "string: chat id",
+				"session": "string: session id",
+				"role":    "string: link role, default linked",
+				"unlink":  "boolean: remove the link instead of adding it",
+			}),
+			Example: `{"chat":"chat-id","session":"session-id"}`,
+			call:    (*Hub).mcpAttachSession,
+		},
+		{
+			Name:        "start_session",
+			Description: "Start a Claude Code session with a first prompt on a machine. Without node it runs on the hub's machine in a scratch folder. Returns the session id; use wait_for_session to get the result. It starts Claude Code only, not OpenCode.",
+			InputSchema: schema([]string{"prompt"}, map[string]string{
+				"prompt":    "string: what the new session should do",
+				"title":     "string: a short title for the task, 3 to 6 words, shown in the chat's task list instead of the prompt",
+				"node":      "string: the machine to run on; omit for a hub session",
+				"cwd":       "string: folder on that machine (default: its home folder)",
+				"model":     "string: e.g. sonnet, opus, haiku",
+				"chat":      "string: the Tether chat you are working in, if your instructions name one; the session then shows in that chat",
+				"needs_gpu": "boolean: the task needs a GPU; without node, a machine with one is picked",
+			}),
+			Example: `{"prompt":"Run the tests and fix what fails","node":"desk","cwd":"/work/app"}`,
+			call:    (*Hub).mcpStartSession,
+		},
+		{
+			Name:        "create_chat",
+			Description: "Create a hub-owned chat from a shell or any MCP client. The hub picks or confirms the target, starts the main session and returns the chat id; reconnecting clients reattach to that chat.",
+			InputSchema: schema([]string{"prompt"}, map[string]string{
+				"prompt":          "string: the first message",
+				"node":            "string: machine to run on; omit to let the hub pick",
+				"cwd":             "string: folder on that machine",
+				"scratch":         "boolean: run in a fresh scratch folder on the hub's machine",
+				"profile":         "string: core profile id from list_profiles; default claude-main",
+				"mode":            "string: main or subagent (default main)",
+				"title":           "string: short title; the hub derives one when unset",
+				"model":           "string: pin a model, e.g. opencode/big-pickle; omit to let core pick",
+				"capability":      "string: long_context, reasoning, read, edit, test, review or vision",
+				"permission_mode": "string: Claude Code permission mode",
+			}),
+			Example: `{"prompt":"Fix the login bug","node":"desk","cwd":"/work/app","title":"Fix login"}`,
+			call:    (*Hub).mcpCreateChat,
+		},
+		{
+			Name:        "list_chats",
+			Description: "List hub-owned chats, newest first: id, title, target, and the chat's sessions oldest first with how each joined and which one is active. A restart, cost reset or move adds a session to the same chat.",
+			InputSchema: schema(nil, map[string]string{
+				"archived": "boolean: include archived chats",
+				"limit":    "integer: at most this many (default 20)",
+			}),
+			Example: `{"limit":10}`,
+			call:    (*Hub).mcpListChats,
+		},
+		{
+			Name:        "list_profiles",
+			Description: "List the core engine profiles a chat may use: id, kind, command, capabilities, context window and whether it is a free tier. Ranking and budgets are owned by core, not by the caller.",
+			InputSchema: schema(nil, nil),
+			Example:     `{}`,
+			call:        (*Hub).mcpListProfiles,
+		},
+		{
+			Name:        "pick_model",
+			Description: "Choose the profile and model core would use for a task, with its rank and reason. Use it to preview what create_chat and delegate_task will pick; ranking, free-tier health and budgets are core-owned.",
+			InputSchema: schema(nil, map[string]string{
+				"mode":       "string: main or subagent (default subagent)",
+				"profile":    "string: core profile id; omit for core to pick",
+				"model":      "string: pin a model, e.g. big-pickle or opencode/deepseek-v4.1-flash-free",
+				"capability": "string: long_context, reasoning, read, edit, test, review or vision",
+			}),
+			Example: `{"mode":"subagent","capability":"long_context"}`,
+			call:    (*Hub).mcpPickModel,
+		},
+		{
+			Name:        "token_status",
+			Description: "Show the caller's shared token state: every provider and free model, rank, enabled flag, budget, used and remaining tokens, quota state, privacy notes and the last routing decision. The same state is in Welcome and GET /api/v1/token/status.",
+			InputSchema: schema(nil, nil),
+			Example:     `{}`,
+			call:        (*Hub).mcpTokenStatus,
+		},
+		{
+			Name:        "budget_set",
+			Description: "Change a provider or model's rank, budget, enabled flag or quota state (admin only). Set quota_state to exhausted to make core fall back to the next ranked model on every device.",
+			InputSchema: schema([]string{"provider"}, map[string]string{
+				"provider":      "string: provider id, e.g. opencode",
+				"model":         "string: model id; empty changes every model of the provider",
+				"budget_tokens": "integer: 0 means unlimited",
+				"rank":          "integer: higher ranks are tried first",
+				"enabled":       "boolean: allow or block routing to it",
+				"quota_state":   "string: ok, near_limit, exhausted or unavailable",
+			}),
+			Example: `{"provider":"opencode","model":"big-pickle","quota_state":"exhausted"}`,
+			call:    (*Hub).mcpBudgetSet,
+		},
+		{
+			Name:        "delegate_task",
+			Description: "Delegate a bounded sub-agent task inside an existing chat. Prefer a large-context free-tier profile for reading a codebase; the hub enforces device and token policy. Returns a task id and session id.",
+			InputSchema: schema([]string{"chat", "prompt"}, map[string]string{
+				"chat":       "string: the chat the main agent is working in",
+				"prompt":     "string: one bounded task for the sub-agent",
+				"node":       "string: machine to run on; omit for the hub's machine",
+				"cwd":        "string: folder on that machine",
+				"profile":    "string: sub-agent profile from list_profiles; core picks when unset",
+				"model":      "string: pin a model from token_status, e.g. opencode/big-pickle",
+				"capability": "string: long_context, read, edit, test, review or vision",
+				"title":      "string: 3 to 6 words, shown instead of the prompt",
+				"needs_gpu":  "boolean: the task needs a GPU",
+			}),
+			Example: `{"chat":"c1","prompt":"Map the auth code and list its files","capability":"long_context"}`,
+			call:    (*Hub).mcpDelegateTask,
+		},
+		{
+			Name:        "wait_for_subagents",
+			Description: "Wait until every sub-agent task in a chat has finished its turn. Returns each task's id, session, state and a short report.",
+			InputSchema: schema([]string{"chat"}, map[string]string{
+				"chat":            "string: the chat id",
+				"timeout_seconds": "integer: give up after this long (default 300, at most 900)",
+			}),
+			Example: `{"chat":"c1"}`,
+			call:    (*Hub).mcpWaitForSubagents,
+		},
+		{
+			Name:        "collect_results",
+			Description: "Collect the latest result from every sub-agent task in a chat as compact text. Use full session text only for the one whose detail you need.",
+			InputSchema: schema([]string{"chat"}, map[string]string{
+				"chat": "string: the chat id",
+				"last": "integer: recent timeline items per task (default 6)",
+			}),
+			Example: `{"chat":"c1","last":6}`,
+			call:    (*Hub).mcpCollectResults,
+		},
+		{
+			Name:        "cancel_task",
+			Description: "Stop one delegated task without touching the chat's main session or its siblings.",
+			InputSchema: schema([]string{"task"}, map[string]string{"task": "string: task id from delegate_task"}),
+			Example:     `{"task":"t1"}`,
+			call:        (*Hub).mcpCancelTask,
+		},
+		{
+			Name: "set_chat_target",
+			Description: "Record where a Tether chat should work: a machine and folder, or scratch for no project. " +
+				"By default Tether then carries the conversation over to a new session there, which takes over the chat.",
+			InputSchema: schema([]string{"chat"}, map[string]string{
+				"chat":    "string: the chat id from your instructions",
+				"node":    "string: the machine, as list_nodes names it",
+				"cwd":     "string: the folder on that machine",
+				"scratch": "boolean: no project; a fresh scratch folder on the hub's machine",
+				"reason":  "string: one line on why this folder, shown to the user",
+				"move":    "boolean: carry the conversation over now (default true)",
+			}),
+			Example: `{"chat":"c1","node":"desk","cwd":"/work/app","reason":"The project lives here"}`,
+			call:    (*Hub).mcpSetChatTarget,
+		},
+		{
+			Name:        "send_message",
+			Description: "Send a message to an existing session, as the user would.",
+			InputSchema: schema([]string{"session", "text"}, map[string]string{
+				"session": "string: session id",
+				"text":    "string: the message",
+			}),
+			Example: `{"session":"6c1f0a2e","text":"Also run the linter."}`,
+			call:    (*Hub).mcpSendMessage,
+		},
+		{
+			Name:        "read_session",
+			Description: "Read a session's state and its latest conversation as text: messages, and tool calls as one line each.",
+			InputSchema: schema([]string{"session"}, map[string]string{
+				"session": "string: session id",
+				"last":    "integer: how many recent items (default 20)",
+			}),
+			Example: `{"session":"6c1f0a2e","last":10}`,
+			call:    (*Hub).mcpReadSession,
+		},
+		{
+			Name:        "wait_for_session",
+			Description: "Wait until a session finishes its current turn (or needs approval), then return its state and latest reply. A timeout returns the state, not an error.",
+			InputSchema: schema([]string{"session"}, map[string]string{
+				"session":         "string: session id",
+				"timeout_seconds": "integer: give up after this long (default 300, at most 900)",
+			}),
+			Example: `{"session":"6c1f0a2e","timeout_seconds":600}`,
+			call:    (*Hub).mcpWait,
+		},
+		{
+			Name:        "list_artifacts",
+			Description: "List files in Tether's central artifact store: screenshots, documents and attachments sessions read, wrote or were given.",
+			InputSchema: schema(nil, map[string]string{
+				"session": "string: only this session's files",
+				"limit":   "integer: at most this many (default 50)",
+			}),
+			Example: `{"session":"6c1f0a2e"}`,
+			call:    (*Hub).mcpListArtifacts,
+		},
+		{
+			Name:        "read_artifact",
+			Description: "Read a text artifact, 256 KB at a time from offset. For other files, returns its details, where an attached file sits in its session's folder, and a link that works for an hour.",
+			InputSchema: schema([]string{"id"}, map[string]string{"id": "string: artifact id", "offset": "integer: byte to start reading from (default 0)"}),
+			Example:     `{"id":"a1b2"}`,
+			call:        (*Hub).mcpReadArtifact,
+		},
+		{
+			Name:        "save_artifact",
+			Description: "Save text to the central artifact store, e.g. a report or notes to keep or hand to another session.",
+			InputSchema: schema([]string{"name", "content"}, map[string]string{
+				"name":    "string: file name, e.g. report.md",
+				"content": "string: the text",
+				"session": "string: the session it belongs to",
+			}),
+			Example: `{"name":"report.md","content":"# Report\nAll green.\n"}`,
+			call:    (*Hub).mcpSaveArtifact,
+		},
+	}
+	mcpTools = append(mcpTools, jobTools...)
 }
 
 func (h *Hub) serveMCP(w http.ResponseWriter, r *http.Request) {
@@ -336,8 +395,7 @@ func (h *Hub) serveMCP(w http.ResponseWriter, r *http.Request) {
 			"protocolVersion": firstNonEmpty(p.ProtocolVersion, mcpProtocol),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "tether", "version": h.cfg.Version},
-			"instructions": "Tether connects the user's machines and their Claude Code sessions. Use it to see and start sessions on other machines, and to read and save files in the shared artifact store. " +
-				"To show the user something as a web page (a demo, a visual explanation, a report), write it under .tether/pages/<name>/ in the session's folder, with index.html as the entry and relative links to its other files; Tether hosts it and the user opens it from the app.",
+			"instructions":    h.capabilityGuide(caller),
 		}, nil)
 	case "ping":
 		writeRPC(w, req.ID, map[string]any{}, nil)
@@ -367,6 +425,10 @@ func (h *Hub) serveMCP(w http.ResponseWriter, r *http.Request) {
 				h.mu.Unlock()
 				if isErr {
 					text = err.Error()
+				}
+				// Size cap: a model never receives an unbounded result.
+				if len(text) > mcpMaxOutput {
+					text = text[:mcpMaxOutput] + "\n...[truncated]"
 				}
 				writeRPC(w, req.ID, map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": isErr}, nil)
 				return
@@ -444,7 +506,8 @@ func (h *Hub) mcpListNodes(caller identity, _ map[string]any) (string, error) {
 		if !h.can(caller, actView, objNode, n.Node) {
 			continue
 		}
-		m := map[string]any{"name": n.Node, "os": n.Os, "online": n.Online, "hub": n.Node == hub, "running_sessions": n.RunningSessions,
+		m := map[string]any{"name": n.Node, "os": n.Os, "online": n.Online, "state": strings.ToLower(strings.TrimPrefix(n.State.String(), "NODE_STATE_")),
+			"hub": n.Node == hub, "running_sessions": n.RunningSessions,
 			"claude": h.can(caller, actRunClaude, objNode, n.Node)}
 		if hw := hardwareText(n); hw != "" {
 			m["hardware"] = hw
@@ -459,9 +522,19 @@ func (h *Hub) mcpListSessions(caller identity, args map[string]any) (string, err
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	node, liveOnly, limit := str(args, "node"), args["live_only"] == true, num(args, "limit", 20)
+	unlinkedOnly := args["unlinked_only"] == true
 	var list []*v1.SessionInfo
 	for _, s := range h.sessions {
-		if (node == "" || s.Node == node) && (!liveOnly || live(s.State)) && h.can(caller, actView, objSession, s.Id) {
+		if node != "" && s.Node != node {
+			continue
+		}
+		if liveOnly && !live(s.State) {
+			continue
+		}
+		if unlinkedOnly && h.chatOf[s.Id] != "" {
+			continue
+		}
+		if h.can(caller, actView, objSession, s.Id) {
 			list = append(list, s)
 		}
 	}
@@ -471,7 +544,27 @@ func (h *Hub) mcpListSessions(caller identity, args map[string]any) (string, err
 		out = append(out, map[string]any{
 			"id": s.Id, "title": s.Title, "node": s.Node, "state": stateName(s.State), "cwd": s.Cwd,
 			"updated": time.UnixMilli(s.UpdatedMs).Format(time.RFC3339),
+			"chat":    h.chatOf[s.Id],
 		})
+	}
+	return jsonText(out)
+}
+
+func (h *Hub) mcpAttachSession(caller identity, args map[string]any) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	chatID := str(args, "chat")
+	c := h.chats[chatID]
+	if c == nil {
+		return "", fmt.Errorf("unknown chat %s", chatID)
+	}
+	if !h.can(caller, actUse, objChat, chatID) {
+		return "", fmt.Errorf("no access to chat %s", chatID)
+	}
+	ls := &v1.LinkSession{Session: str(args, "session"), Role: firstNonEmpty(str(args, "role"), linkLinked), Unlink: args["unlink"] == true}
+	out, oerr := h.linkToChat(chatID, ls)
+	if oerr != nil {
+		return "", opErr(oerr)
 	}
 	return jsonText(out)
 }
@@ -532,6 +625,35 @@ func (h *Hub) mcpCreateChat(caller identity, args map[string]any) (string, error
 		return "", opErr(err)
 	}
 	return "Created chat " + c.Id + " with lead session " + c.ActiveSession + " on " + c.Target.Node + ". Clients reattach to this chat; they do not start a new lead.", nil
+}
+
+func (h *Hub) mcpListChats(caller identity, args map[string]any) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	archived, limit := args["archived"] == true, num(args, "limit", 20)
+	out := []map[string]any{}
+	for _, c := range h.chatList(caller) {
+		if len(out) == limit {
+			break
+		}
+		if c.Archived && !archived {
+			continue
+		}
+		var sessions []map[string]any
+		for _, l := range c.Sessions {
+			m := map[string]any{"id": l.Session, "role": l.Role, "active": l.Session == c.ActiveSession}
+			if s := h.sessions[l.Session]; s != nil {
+				m["node"], m["state"] = s.Node, stateName(s.State)
+			}
+			sessions = append(sessions, m)
+		}
+		out = append(out, map[string]any{
+			"id": c.Id, "title": c.Title, "target": c.GetTarget().GetNode() + ":" + c.GetTarget().GetCwd(),
+			"active_session": c.ActiveSession, "sessions": sessions, "archived": c.Archived,
+			"updated": time.UnixMilli(c.UpdatedMs).Format(time.RFC3339),
+		})
+	}
+	return jsonText(out)
 }
 
 func (h *Hub) mcpListProfiles(_ identity, _ map[string]any) (string, error) {

@@ -1,6 +1,6 @@
 # Core-first v1
 
-Status: core-first direction; the hub/agent foundation and split release tracks are built. Full v1 still waits on the remaining app and design work. This is the source of truth for the direction approved on 2026-11-28: the hub, agent and their MCP/REST surface are the MVP; the Flutter apps are optional views.
+Status: **updated 2026-12-02: the Flutter apps are discontinued; OpenCode is the client and core is its MCP. The remaining work is in [hub-central-v1.md](hub-central-v1.md).** Core-first direction; the hub/agent foundation and split release tracks are built. Full v1 still waits on the remaining app and design work. This is the source of truth for the direction approved on 2026-11-28: the hub, agent and their MCP/REST surface are the MVP; the Flutter apps are optional views.
 
 GitHub work is tracked in milestone [v1: core-first harness](https://github.com/Mahaveer86619/tether/milestone/1):
 

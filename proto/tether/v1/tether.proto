@@ -112,11 +112,25 @@ message NodeStatus {
   repeated Gpu gpus = 13;
   int64 memory_bytes = 14;
   int32 cpus = 15;
+  // Set by the hub from the agent's connection and heartbeats; online is
+  // true unless this is offline.
+  NodeState state = 16;
+  // The machine's MagicDNS name, from the hub's background tailscale read.
+  string tailnet_name = 17;
   // The user whose device this is, and who else may use it; set by the
   // hub. grants is sent to the owner only.
   string owner = 20;
   repeated DeviceGrant grants = 21;
   repeated DeviceSlot slots = 22;
+}
+
+enum NodeState {
+  NODE_STATE_UNSPECIFIED = 0;
+  NODE_STATE_ONLINE = 1;
+  NODE_STATE_OFFLINE = 2;
+  // Connected, and still bringing the hub up to date with what changed
+  // while it was away.
+  NODE_STATE_CATCHING_UP = 3;
 }
 
 message Gpu {
@@ -903,8 +917,9 @@ message Preferences {
   optional uint32 accent = 3;
 }
 
-// A machine on the hub's tailnet, as `tailscale status` sees it, and what of
-// Tether runs there. GET /api/v1/tailnet.
+// A machine in the hub's device registry: every Tether node, and the other
+// machines of the hub's last background `tailscale status` read, with what
+// of Tether runs there. GET /api/v1/tailnet.
 message TailnetDevice {
   // The tailnet machine name (first label of its MagicDNS name).
   string name = 1;
@@ -918,12 +933,15 @@ message TailnetDevice {
   string node = 7;
   // Names of apps connected from this machine.
   repeated string clients = 8;
+  // For a machine with a node, from its heartbeats; otherwise Tailscale's.
   int64 last_seen_ms = 9;
+  NodeState state = 10;
 }
 
 message Tailnet {
   repeated TailnetDevice devices = 1;
-  // Set when `tailscale status` couldn't be read (no Tailscale on the hub).
+  // Set when the last `tailscale status` read failed (no Tailscale on the
+  // hub); the nodes are listed anyway.
   string error = 2;
 }
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os/exec"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,12 @@ func StatusCLI(ctx context.Context) ([]byte, error) {
 type Status struct {
 	Self *Peer            `json:"Self"`
 	Peer map[string]*Peer `json:"Peer"`
+	User map[string]User  `json:"User"`
+}
+
+// User is a Tailscale account, keyed in Status.User by its numeric ID.
+type User struct {
+	LoginName string `json:"LoginName"`
 }
 
 // Peer represents one node in the Tailscale status output.
@@ -92,8 +99,9 @@ func (st *Status) Devices() []*v1.TailnetDevice {
 }
 
 // OwnDevice reports whether ip belongs to a machine on the tailnet owned by
-// the same Tailscale user as the Self machine, returning the device name and true.
-func (st *Status) OwnDevice(ip string) (string, bool) {
+// the same Tailscale user as the Self machine, or by one of the extra login
+// names (matched case-insensitively), returning the device name and true.
+func (st *Status) OwnDevice(ip string, extraLogins ...string) (string, bool) {
 	if st == nil || st.Self == nil {
 		return "", false
 	}
@@ -104,10 +112,26 @@ func (st *Status) OwnDevice(ip string) (string, bool) {
 	}
 	for _, p := range peers {
 		for _, a := range p.TailscaleIPs {
-			if a == ip && p.UserID == st.Self.UserID {
+			if a == ip && (p.UserID == st.Self.UserID || st.loginIn(p.UserID, extraLogins)) {
 				return p.Device(false).Name, true
 			}
 		}
 	}
 	return "", false
+}
+
+func (st *Status) loginIn(userID int64, logins []string) bool {
+	if len(logins) == 0 {
+		return false
+	}
+	u, ok := st.User[strconv.FormatInt(userID, 10)]
+	if !ok || u.LoginName == "" {
+		return false
+	}
+	for _, l := range logins {
+		if strings.EqualFold(l, u.LoginName) {
+			return true
+		}
+	}
+	return false
 }

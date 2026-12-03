@@ -5,7 +5,7 @@
 | Track | Tag | Version source | What it contains |
 |---|---|---|---|
 | core | `core-vX.Y.Z` | `VERSION` | hub, agents, `tetherctl`, the optional Herdr bridge, MCP/protocol surface; built and deployed without an app |
-| app | `app-vX.Y.Z` | `app/pubspec.yaml` + `app/lib/core/version.dart` | Android APK and Windows app; published without redeploying the hub |
+| app | `app-vX.Y.Z` | `app/pubspec.yaml` + `app/lib/core/version.dart` | **Discontinued app track.** The Flutter app is no longer released; this track is kept in CI but does not run on core releases. Core never builds or ships app artifacts. |
 
 No `1.0` tag is cut until core token routing, budgets and automatic fallback are complete. The Herdr harness itself stays external; only the small `tether-herdr` bridge ships with core.
 

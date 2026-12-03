@@ -2,7 +2,7 @@
 
 For when you want Tether running and have no wish to build it. Releases come in two independent tracks: [core releases](https://github.com/Mahaveer86619/tether/releases?q=core-v) (`core-vX.Y.Z`) hold the hub, agents and `tetherctl`; [app releases](https://github.com/Mahaveer86619/tether/releases?q=app-v) (`app-vX.Y.Z`) hold the optional Flutter apps. `v0.20.0` was the last combined release.
 
-Tether core is the MVP: the hub, agents and `tetherctl` are enough to pair a device and drive work from a shell or MCP client. The apps in section 3 are optional views. Herdr desktop/Android is an external alternative to them ([core-first-v1.md](../plans/core-first-v1.md)); it is not included in a Tether release and is not required.
+Tether core is the MVP: the hub, agents and `tetherctl` are enough to pair a device and drive work from a shell or MCP client. The Flutter app is **discontinued**: it is not part of core releases, not part of the default install, and not published on the core track; use OpenCode as the client. Herdr desktop/Android is an external alternative to them ([core-first-v1.md](../plans/core-first-v1.md)); it is not included in a Tether release and is not required.
 
 ## What is in a release
 
@@ -59,7 +59,7 @@ From an ordinary (not admin) PowerShell, with `deploy\windows\` from the repo:
 .\deploy\windows\install-agent.ps1 -Binary .\tether-agent-windows-amd64.exe -Hub ws://<hub tailscale ip>:7420/ws -Node laptop
 ```
 
-It asks for a token once, or take a pairing code instead: `-PairCode ABCDE-FGHJK`. It registers a "Tether Agent" task that runs as you, so it uses your Claude Code login. The Tether app starts it on launch.
+It asks for a token once, or take a pairing code instead: `-PairCode ABCDE-FGHJK`. It registers a "Tether Agent" task that runs as you, so it uses your Claude Code login. It starts when you log on, and the Tether app starts it too.
 
 ## 3. The apps (optional)
 

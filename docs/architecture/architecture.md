@@ -28,7 +28,7 @@ Runs on every machine that hosts sessions: laptops, desktops, always-on servers 
 - Reports node health: CPU, memory, disk, Claude Code version, online state, and its hardware (GPUs, memory, CPU count).
 - Runs **jobs** for the hub: servers and scripts in their own process group (a Job Object on Windows), with stop, pause, resume, restart policies and a capped log ([jobs.md](jobs.md)).
 
-On Windows it runs as a per-user scheduled task that the app starts on launch, not a service, so it inherits the user's Claude Code login, PATH and `~/.claude`.
+On Windows it runs as a per-user scheduled task that starts at logon (and when the app opens), not a service, so it inherits the user's Claude Code login, PATH and `~/.claude`.
 
 ### tether-hub
 

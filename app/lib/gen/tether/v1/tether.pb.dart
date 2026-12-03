@@ -950,6 +950,8 @@ class NodeStatus extends $pb.GeneratedMessage {
     $core.Iterable<Gpu>? gpus,
     $fixnum.Int64? memoryBytes,
     $core.int? cpus,
+    NodeState? state,
+    $core.String? tailnetName,
     $core.String? owner,
     $core.Iterable<DeviceGrant>? grants,
     $core.Iterable<DeviceSlot>? slots,
@@ -970,6 +972,8 @@ class NodeStatus extends $pb.GeneratedMessage {
     if (gpus != null) result.gpus.addAll(gpus);
     if (memoryBytes != null) result.memoryBytes = memoryBytes;
     if (cpus != null) result.cpus = cpus;
+    if (state != null) result.state = state;
+    if (tailnetName != null) result.tailnetName = tailnetName;
     if (owner != null) result.owner = owner;
     if (grants != null) result.grants.addAll(grants);
     if (slots != null) result.slots.addAll(slots);
@@ -1006,6 +1010,9 @@ class NodeStatus extends $pb.GeneratedMessage {
         subBuilder: Gpu.$_createMessage)
     ..aInt64(14, _omitFieldNames ? '' : 'memoryBytes')
     ..aI(15, _omitFieldNames ? '' : 'cpus')
+    ..aE<NodeState>(16, _omitFieldNames ? '' : 'state',
+        enumValues: NodeState.values)
+    ..aOS(17, _omitFieldNames ? '' : 'tailnetName')
     ..aOS(20, _omitFieldNames ? '' : 'owner')
     ..pPM<DeviceGrant>(21, _omitFieldNames ? '' : 'grants',
         subBuilder: DeviceGrant.$_createMessage)
@@ -1156,22 +1163,43 @@ class NodeStatus extends $pb.GeneratedMessage {
   @$pb.TagNumber(15)
   void clearCpus() => $_clearField(15);
 
+  /// Set by the hub from the agent's connection and heartbeats; online is
+  /// true unless this is offline.
+  @$pb.TagNumber(16)
+  NodeState get state => $_getN(15);
+  @$pb.TagNumber(16)
+  set state(NodeState value) => $_setField(16, value);
+  @$pb.TagNumber(16)
+  $core.bool hasState() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearState() => $_clearField(16);
+
+  /// The machine's MagicDNS name, from the hub's background tailscale read.
+  @$pb.TagNumber(17)
+  $core.String get tailnetName => $_getSZ(16);
+  @$pb.TagNumber(17)
+  set tailnetName($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasTailnetName() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearTailnetName() => $_clearField(17);
+
   /// The user whose device this is, and who else may use it; set by the
   /// hub. grants is sent to the owner only.
   @$pb.TagNumber(20)
-  $core.String get owner => $_getSZ(15);
+  $core.String get owner => $_getSZ(17);
   @$pb.TagNumber(20)
-  set owner($core.String value) => $_setString(15, value);
+  set owner($core.String value) => $_setString(17, value);
   @$pb.TagNumber(20)
-  $core.bool hasOwner() => $_has(15);
+  $core.bool hasOwner() => $_has(17);
   @$pb.TagNumber(20)
   void clearOwner() => $_clearField(20);
 
   @$pb.TagNumber(21)
-  $pb.PbList<DeviceGrant> get grants => $_getList(16);
+  $pb.PbList<DeviceGrant> get grants => $_getList(18);
 
   @$pb.TagNumber(22)
-  $pb.PbList<DeviceSlot> get slots => $_getList(17);
+  $pb.PbList<DeviceSlot> get slots => $_getList(19);
 }
 
 class Gpu extends $pb.GeneratedMessage {
@@ -8536,8 +8564,9 @@ class Preferences extends $pb.GeneratedMessage {
   void clearAccent() => $_clearField(3);
 }
 
-/// A machine on the hub's tailnet, as `tailscale status` sees it, and what of
-/// Tether runs there. GET /api/v1/tailnet.
+/// A machine in the hub's device registry: every Tether node, and the other
+/// machines of the hub's last background `tailscale status` read, with what
+/// of Tether runs there. GET /api/v1/tailnet.
 class TailnetDevice extends $pb.GeneratedMessage {
   factory TailnetDevice({
     $core.String? name,
@@ -8549,6 +8578,7 @@ class TailnetDevice extends $pb.GeneratedMessage {
     $core.String? node,
     $core.Iterable<$core.String>? clients,
     $fixnum.Int64? lastSeenMs,
+    NodeState? state,
   }) {
     final result = TailnetDevice._();
     if (name != null) result.name = name;
@@ -8560,6 +8590,7 @@ class TailnetDevice extends $pb.GeneratedMessage {
     if (node != null) result.node = node;
     if (clients != null) result.clients.addAll(clients);
     if (lastSeenMs != null) result.lastSeenMs = lastSeenMs;
+    if (state != null) result.state = state;
     return result;
   }
 
@@ -8585,6 +8616,8 @@ class TailnetDevice extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'node')
     ..pPS(8, _omitFieldNames ? '' : 'clients')
     ..aInt64(9, _omitFieldNames ? '' : 'lastSeenMs')
+    ..aE<NodeState>(10, _omitFieldNames ? '' : 'state',
+        enumValues: NodeState.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8673,6 +8706,7 @@ class TailnetDevice extends $pb.GeneratedMessage {
   @$pb.TagNumber(8)
   $pb.PbList<$core.String> get clients => $_getList(7);
 
+  /// For a machine with a node, from its heartbeats; otherwise Tailscale's.
   @$pb.TagNumber(9)
   $fixnum.Int64 get lastSeenMs => $_getI64(8);
   @$pb.TagNumber(9)
@@ -8681,6 +8715,15 @@ class TailnetDevice extends $pb.GeneratedMessage {
   $core.bool hasLastSeenMs() => $_has(8);
   @$pb.TagNumber(9)
   void clearLastSeenMs() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  NodeState get state => $_getN(9);
+  @$pb.TagNumber(10)
+  set state(NodeState value) => $_setField(10, value);
+  @$pb.TagNumber(10)
+  $core.bool hasState() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearState() => $_clearField(10);
 }
 
 class Tailnet extends $pb.GeneratedMessage {
@@ -8735,7 +8778,8 @@ class Tailnet extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   $pb.PbList<TailnetDevice> get devices => $_getList(0);
 
-  /// Set when `tailscale status` couldn't be read (no Tailscale on the hub).
+  /// Set when the last `tailscale status` read failed (no Tailscale on the
+  /// hub); the nodes are listed anyway.
   @$pb.TagNumber(2)
   $core.String get error => $_getSZ(1);
   @$pb.TagNumber(2)

@@ -37,7 +37,11 @@ class Node extends Equatable {
     this.owner = '',
     this.grants = const [],
     this.slots = const [],
+    this.catchingUp = false,
   });
+
+  /// Connected, and still bringing the hub up to date after being away.
+  final bool catchingUp;
 
   /// The machine's hardware, for placing work; 0 when not reported.
   final List<Gpu> gpus;
@@ -73,7 +77,8 @@ class Node extends Equatable {
   final String ip;
 
   @override
-  List<Object?> get props => [name, online, os, hostname, claudeVersion, agentVersion, lastSeen, runningSessions, ip, capabilities, checks, gpus, memoryBytes, cpus, owner, grants, slots];
+  List<Object?> get props =>
+      [name, online, os, hostname, claudeVersion, agentVersion, lastSeen, runningSessions, ip, capabilities, checks, gpus, memoryBytes, cpus, owner, grants, slots, catchingUp];
 }
 
 /// A person on the hub. The hub's owner is the first user and an admin.

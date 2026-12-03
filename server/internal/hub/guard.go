@@ -147,6 +147,7 @@ func projectQuery(h *Hub, id identity, _ params, r *http.Request) bool {
 }
 
 var routePolicy = map[string]routeCheck{
+	"GET /llms.txt":                             anyone,
 	"GET /api/v1/state":                         anyone,
 	"GET /api/v1/me":                            anyone,
 	"GET /api/v1/users":                         anyone,
@@ -206,6 +207,7 @@ var routePolicy = map[string]routeCheck{
 	"GET /api/v1/jobs/{id}/logs":         on(objJob, "id", actView),
 	"GET /api/v1/chats":                  anyone,
 	"POST /api/v1/chats":                 projectQuery,
+	"POST /api/v1/chats/merge":           admin,
 	"GET /api/v1/profiles":               anyone,
 	"PUT /api/v1/profiles":               admin,
 	"GET /api/v1/token/status":           anyone,

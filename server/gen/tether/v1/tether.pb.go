@@ -21,6 +21,60 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type NodeState int32
+
+const (
+	NodeState_NODE_STATE_UNSPECIFIED NodeState = 0
+	NodeState_NODE_STATE_ONLINE      NodeState = 1
+	NodeState_NODE_STATE_OFFLINE     NodeState = 2
+	// Connected, and still bringing the hub up to date with what changed
+	// while it was away.
+	NodeState_NODE_STATE_CATCHING_UP NodeState = 3
+)
+
+// Enum value maps for NodeState.
+var (
+	NodeState_name = map[int32]string{
+		0: "NODE_STATE_UNSPECIFIED",
+		1: "NODE_STATE_ONLINE",
+		2: "NODE_STATE_OFFLINE",
+		3: "NODE_STATE_CATCHING_UP",
+	}
+	NodeState_value = map[string]int32{
+		"NODE_STATE_UNSPECIFIED": 0,
+		"NODE_STATE_ONLINE":      1,
+		"NODE_STATE_OFFLINE":     2,
+		"NODE_STATE_CATCHING_UP": 3,
+	}
+)
+
+func (x NodeState) Enum() *NodeState {
+	p := new(NodeState)
+	*p = x
+	return p
+}
+
+func (x NodeState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NodeState) Descriptor() protoreflect.EnumDescriptor {
+	return file_tether_v1_tether_proto_enumTypes[0].Descriptor()
+}
+
+func (NodeState) Type() protoreflect.EnumType {
+	return &file_tether_v1_tether_proto_enumTypes[0]
+}
+
+func (x NodeState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NodeState.Descriptor instead.
+func (NodeState) EnumDescriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{0}
+}
+
 type SessionState int32
 
 const (
@@ -71,11 +125,11 @@ func (x SessionState) String() string {
 }
 
 func (SessionState) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[0].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[1].Descriptor()
 }
 
 func (SessionState) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[0]
+	return &file_tether_v1_tether_proto_enumTypes[1]
 }
 
 func (x SessionState) Number() protoreflect.EnumNumber {
@@ -84,7 +138,7 @@ func (x SessionState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionState.Descriptor instead.
 func (SessionState) EnumDescriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{0}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{1}
 }
 
 // Where a session's live process runs.
@@ -132,11 +186,11 @@ func (x SessionHost) String() string {
 }
 
 func (SessionHost) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[1].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[2].Descriptor()
 }
 
 func (SessionHost) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[1]
+	return &file_tether_v1_tether_proto_enumTypes[2]
 }
 
 func (x SessionHost) Number() protoreflect.EnumNumber {
@@ -145,7 +199,7 @@ func (x SessionHost) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionHost.Descriptor instead.
 func (SessionHost) EnumDescriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{1}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{2}
 }
 
 type Decision int32
@@ -181,11 +235,11 @@ func (x Decision) String() string {
 }
 
 func (Decision) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[2].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[3].Descriptor()
 }
 
 func (Decision) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[2]
+	return &file_tether_v1_tether_proto_enumTypes[3]
 }
 
 func (x Decision) Number() protoreflect.EnumNumber {
@@ -194,7 +248,7 @@ func (x Decision) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Decision.Descriptor instead.
 func (Decision) EnumDescriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{2}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{3}
 }
 
 type JobState int32
@@ -253,11 +307,11 @@ func (x JobState) String() string {
 }
 
 func (JobState) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[3].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[4].Descriptor()
 }
 
 func (JobState) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[3]
+	return &file_tether_v1_tether_proto_enumTypes[4]
 }
 
 func (x JobState) Number() protoreflect.EnumNumber {
@@ -266,7 +320,7 @@ func (x JobState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use JobState.Descriptor instead.
 func (JobState) EnumDescriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{3}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{4}
 }
 
 type ApprovalRequest_Kind int32
@@ -313,11 +367,11 @@ func (x ApprovalRequest_Kind) String() string {
 }
 
 func (ApprovalRequest_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[4].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[5].Descriptor()
 }
 
 func (ApprovalRequest_Kind) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[4]
+	return &file_tether_v1_tether_proto_enumTypes[5]
 }
 
 func (x ApprovalRequest_Kind) Number() protoreflect.EnumNumber {
@@ -364,11 +418,11 @@ func (x RawEvents_Source) String() string {
 }
 
 func (RawEvents_Source) Descriptor() protoreflect.EnumDescriptor {
-	return file_tether_v1_tether_proto_enumTypes[5].Descriptor()
+	return file_tether_v1_tether_proto_enumTypes[6].Descriptor()
 }
 
 func (RawEvents_Source) Type() protoreflect.EnumType {
-	return &file_tether_v1_tether_proto_enumTypes[5]
+	return &file_tether_v1_tether_proto_enumTypes[6]
 }
 
 func (x RawEvents_Source) Number() protoreflect.EnumNumber {
@@ -1136,6 +1190,11 @@ type NodeStatus struct {
 	Gpus        []*Gpu `protobuf:"bytes,13,rep,name=gpus,proto3" json:"gpus,omitempty"`
 	MemoryBytes int64  `protobuf:"varint,14,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
 	Cpus        int32  `protobuf:"varint,15,opt,name=cpus,proto3" json:"cpus,omitempty"`
+	// Set by the hub from the agent's connection and heartbeats; online is
+	// true unless this is offline.
+	State NodeState `protobuf:"varint,16,opt,name=state,proto3,enum=tether.v1.NodeState" json:"state,omitempty"`
+	// The machine's MagicDNS name, from the hub's background tailscale read.
+	TailnetName string `protobuf:"bytes,17,opt,name=tailnet_name,json=tailnetName,proto3" json:"tailnet_name,omitempty"`
 	// The user whose device this is, and who else may use it; set by the
 	// hub. grants is sent to the owner only.
 	Owner         string         `protobuf:"bytes,20,opt,name=owner,proto3" json:"owner,omitempty"`
@@ -1278,6 +1337,20 @@ func (x *NodeStatus) GetCpus() int32 {
 		return x.Cpus
 	}
 	return 0
+}
+
+func (x *NodeStatus) GetState() NodeState {
+	if x != nil {
+		return x.State
+	}
+	return NodeState_NODE_STATE_UNSPECIFIED
+}
+
+func (x *NodeStatus) GetTailnetName() string {
+	if x != nil {
+		return x.TailnetName
+	}
+	return ""
 }
 
 func (x *NodeStatus) GetOwner() string {
@@ -5695,8 +5768,9 @@ func (x *Preferences) GetAccent() uint32 {
 	return 0
 }
 
-// A machine on the hub's tailnet, as `tailscale status` sees it, and what of
-// Tether runs there. GET /api/v1/tailnet.
+// A machine in the hub's device registry: every Tether node, and the other
+// machines of the hub's last background `tailscale status` read, with what
+// of Tether runs there. GET /api/v1/tailnet.
 type TailnetDevice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The tailnet machine name (first label of its MagicDNS name).
@@ -5710,8 +5784,10 @@ type TailnetDevice struct {
 	// The Tether node connected from this machine, if any.
 	Node string `protobuf:"bytes,7,opt,name=node,proto3" json:"node,omitempty"`
 	// Names of apps connected from this machine.
-	Clients       []string `protobuf:"bytes,8,rep,name=clients,proto3" json:"clients,omitempty"`
-	LastSeenMs    int64    `protobuf:"varint,9,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
+	Clients []string `protobuf:"bytes,8,rep,name=clients,proto3" json:"clients,omitempty"`
+	// For a machine with a node, from its heartbeats; otherwise Tailscale's.
+	LastSeenMs    int64     `protobuf:"varint,9,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
+	State         NodeState `protobuf:"varint,10,opt,name=state,proto3,enum=tether.v1.NodeState" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5809,10 +5885,18 @@ func (x *TailnetDevice) GetLastSeenMs() int64 {
 	return 0
 }
 
+func (x *TailnetDevice) GetState() NodeState {
+	if x != nil {
+		return x.State
+	}
+	return NodeState_NODE_STATE_UNSPECIFIED
+}
+
 type Tailnet struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Devices []*TailnetDevice       `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
-	// Set when `tailscale status` couldn't be read (no Tailscale on the hub).
+	// Set when the last `tailscale status` read failed (no Tailscale on the
+	// hub); the nodes are listed anyway.
 	Error         string `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -11878,7 +11962,7 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"job_report\x18> \x01(\v2\x14.tether.v1.JobReportH\x00R\tjobReport\x12,\n" +
 	"\ajob_log\x18? \x01(\v2\x11.tether.v1.JobLogH\x00R\x06jobLog\x12>\n" +
 	"\ragent_command\x18< \x01(\v2\x17.tether.v1.AgentCommandH\x00R\fagentCommandB\x06\n" +
-	"\x04body\"\xdb\x04\n" +
+	"\x04body\"\xaa\x05\n" +
 	"\n" +
 	"NodeStatus\x12\x12\n" +
 	"\x04node\x18\x01 \x01(\tR\x04node\x12\x16\n" +
@@ -11897,7 +11981,9 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\x06checks\x18\f \x03(\v2\x16.tether.v1.DoctorCheckR\x06checks\x12\"\n" +
 	"\x04gpus\x18\r \x03(\v2\x0e.tether.v1.GpuR\x04gpus\x12!\n" +
 	"\fmemory_bytes\x18\x0e \x01(\x03R\vmemoryBytes\x12\x12\n" +
-	"\x04cpus\x18\x0f \x01(\x05R\x04cpus\x12\x14\n" +
+	"\x04cpus\x18\x0f \x01(\x05R\x04cpus\x12*\n" +
+	"\x05state\x18\x10 \x01(\x0e2\x14.tether.v1.NodeStateR\x05state\x12!\n" +
+	"\ftailnet_name\x18\x11 \x01(\tR\vtailnetName\x12\x14\n" +
 	"\x05owner\x18\x14 \x01(\tR\x05owner\x12.\n" +
 	"\x06grants\x18\x15 \x03(\v2\x16.tether.v1.DeviceGrantR\x06grants\x12+\n" +
 	"\x05slots\x18\x16 \x03(\v2\x15.tether.v1.DeviceSlotR\x05slots\"<\n" +
@@ -12379,7 +12465,7 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"theme_mode\x18\x01 \x01(\tR\tthemeMode\x12\x18\n" +
 	"\apalette\x18\x02 \x01(\tR\apalette\x12\x1b\n" +
 	"\x06accent\x18\x03 \x01(\rH\x00R\x06accent\x88\x01\x01B\t\n" +
-	"\a_accent\"\xdd\x01\n" +
+	"\a_accent\"\x89\x02\n" +
 	"\rTailnetDevice\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12\x0e\n" +
@@ -12390,7 +12476,9 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\x04node\x18\a \x01(\tR\x04node\x12\x18\n" +
 	"\aclients\x18\b \x03(\tR\aclients\x12 \n" +
 	"\flast_seen_ms\x18\t \x01(\x03R\n" +
-	"lastSeenMs\"S\n" +
+	"lastSeenMs\x12*\n" +
+	"\x05state\x18\n" +
+	" \x01(\x0e2\x14.tether.v1.NodeStateR\x05state\"S\n" +
 	"\aTailnet\x122\n" +
 	"\adevices\x18\x01 \x03(\v2\x18.tether.v1.TailnetDeviceR\adevices\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\"\xc0\x01\n" +
@@ -12816,7 +12904,12 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\n" +
 	"JobLogTail\x12\x10\n" +
 	"\x03job\x18\x01 \x01(\tR\x03job\x12\x14\n" +
-	"\x05lines\x18\x02 \x03(\tR\x05lines*\xda\x01\n" +
+	"\x05lines\x18\x02 \x03(\tR\x05lines*r\n" +
+	"\tNodeState\x12\x1a\n" +
+	"\x16NODE_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11NODE_STATE_ONLINE\x10\x01\x12\x16\n" +
+	"\x12NODE_STATE_OFFLINE\x10\x02\x12\x1a\n" +
+	"\x16NODE_STATE_CATCHING_UP\x10\x03*\xda\x01\n" +
 	"\fSessionState\x12\x1d\n" +
 	"\x19SESSION_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12SESSION_STATE_IDLE\x10\x01\x12\x19\n" +
@@ -12858,324 +12951,327 @@ func file_tether_v1_tether_proto_rawDescGZIP() []byte {
 	return file_tether_v1_tether_proto_rawDescData
 }
 
-var file_tether_v1_tether_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_tether_v1_tether_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
 var file_tether_v1_tether_proto_msgTypes = make([]protoimpl.MessageInfo, 146)
 var file_tether_v1_tether_proto_goTypes = []any{
-	(SessionState)(0),                     // 0: tether.v1.SessionState
-	(SessionHost)(0),                      // 1: tether.v1.SessionHost
-	(Decision)(0),                         // 2: tether.v1.Decision
-	(JobState)(0),                         // 3: tether.v1.JobState
-	(ApprovalRequest_Kind)(0),             // 4: tether.v1.ApprovalRequest.Kind
-	(RawEvents_Source)(0),                 // 5: tether.v1.RawEvents.Source
-	(*Frame)(nil),                         // 6: tether.v1.Frame
-	(*NodeStatus)(nil),                    // 7: tether.v1.NodeStatus
-	(*Gpu)(nil),                           // 8: tether.v1.Gpu
-	(*DoctorCheck)(nil),                   // 9: tether.v1.DoctorCheck
-	(*SessionInfo)(nil),                   // 10: tether.v1.SessionInfo
-	(*AgentProfile)(nil),                  // 11: tether.v1.AgentProfile
-	(*AgentProfileList)(nil),              // 12: tether.v1.AgentProfileList
-	(*SessionRemoved)(nil),                // 13: tether.v1.SessionRemoved
-	(*TimelineUpdate)(nil),                // 14: tether.v1.TimelineUpdate
-	(*TimelinePage)(nil),                  // 15: tether.v1.TimelinePage
-	(*ApprovalRequest)(nil),               // 16: tether.v1.ApprovalRequest
-	(*ApprovalDecision)(nil),              // 17: tether.v1.ApprovalDecision
-	(*ApprovalResolved)(nil),              // 18: tether.v1.ApprovalResolved
-	(*ClientPresence)(nil),                // 19: tether.v1.ClientPresence
-	(*ClientHello)(nil),                   // 20: tether.v1.ClientHello
-	(*ConnectedClient)(nil),               // 21: tether.v1.ConnectedClient
-	(*ClientList)(nil),                    // 22: tether.v1.ClientList
-	(*Subscribe)(nil),                     // 23: tether.v1.Subscribe
-	(*Unsubscribe)(nil),                   // 24: tether.v1.Unsubscribe
-	(*CreateSession)(nil),                 // 25: tether.v1.CreateSession
-	(*ArchiveSession)(nil),                // 26: tether.v1.ArchiveSession
-	(*SetGlobal)(nil),                     // 27: tether.v1.SetGlobal
-	(*SendMessage)(nil),                   // 28: tether.v1.SendMessage
-	(*InterruptSession)(nil),              // 29: tether.v1.InterruptSession
-	(*StopSession)(nil),                   // 30: tether.v1.StopSession
-	(*Welcome)(nil),                       // 31: tether.v1.Welcome
-	(*User)(nil),                          // 32: tether.v1.User
-	(*UserList)(nil),                      // 33: tether.v1.UserList
-	(*DeviceGrant)(nil),                   // 34: tether.v1.DeviceGrant
-	(*DeviceSlot)(nil),                    // 35: tether.v1.DeviceSlot
-	(*DeviceSlotList)(nil),                // 36: tether.v1.DeviceSlotList
-	(*BookSlotRequest)(nil),               // 37: tether.v1.BookSlotRequest
-	(*ChatShare)(nil),                     // 38: tether.v1.ChatShare
-	(*NotifyEndpoint)(nil),                // 39: tether.v1.NotifyEndpoint
-	(*Ack)(nil),                           // 40: tether.v1.Ack
-	(*Error)(nil),                         // 41: tether.v1.Error
-	(*AgentHello)(nil),                    // 42: tether.v1.AgentHello
-	(*SessionIndex)(nil),                  // 43: tether.v1.SessionIndex
-	(*RawEvents)(nil),                     // 44: tether.v1.RawEvents
-	(*AgentCommand)(nil),                  // 45: tether.v1.AgentCommand
-	(*Codebase)(nil),                      // 46: tether.v1.Codebase
-	(*CodebaseList)(nil),                  // 47: tether.v1.CodebaseList
-	(*SnapshotFile)(nil),                  // 48: tether.v1.SnapshotFile
-	(*SnapshotManifest)(nil),              // 49: tether.v1.SnapshotManifest
-	(*MissingBlobs)(nil),                  // 50: tether.v1.MissingBlobs
-	(*Snapshot)(nil),                      // 51: tether.v1.Snapshot
-	(*SnapshotList)(nil),                  // 52: tether.v1.SnapshotList
-	(*EnvKey)(nil),                        // 53: tether.v1.EnvKey
-	(*EnvFile)(nil),                       // 54: tether.v1.EnvFile
-	(*EnvFiles)(nil),                      // 55: tether.v1.EnvFiles
-	(*FoundCodebases)(nil),                // 56: tether.v1.FoundCodebases
-	(*Device)(nil),                        // 57: tether.v1.Device
-	(*DeviceList)(nil),                    // 58: tether.v1.DeviceList
-	(*PairingCode)(nil),                   // 59: tether.v1.PairingCode
-	(*PairRequest)(nil),                   // 60: tether.v1.PairRequest
-	(*PairResult)(nil),                    // 61: tether.v1.PairResult
-	(*Preferences)(nil),                   // 62: tether.v1.Preferences
-	(*TailnetDevice)(nil),                 // 63: tether.v1.TailnetDevice
-	(*Tailnet)(nil),                       // 64: tether.v1.Tailnet
-	(*LineageEvent)(nil),                  // 65: tether.v1.LineageEvent
-	(*LineageEvents)(nil),                 // 66: tether.v1.LineageEvents
-	(*UsageEntry)(nil),                    // 67: tether.v1.UsageEntry
-	(*UsageReport)(nil),                   // 68: tether.v1.UsageReport
-	(*UsageTotals)(nil),                   // 69: tether.v1.UsageTotals
-	(*NodeUsage)(nil),                     // 70: tether.v1.NodeUsage
-	(*PlanLimit)(nil),                     // 71: tether.v1.PlanLimit
-	(*PlanUsage)(nil),                     // 72: tether.v1.PlanUsage
-	(*SessionUsage)(nil),                  // 73: tether.v1.SessionUsage
-	(*UsageSummary)(nil),                  // 74: tether.v1.UsageSummary
-	(*ProviderBudget)(nil),                // 75: tether.v1.ProviderBudget
-	(*TokenStatus)(nil),                   // 76: tether.v1.TokenStatus
-	(*TokenStatusList)(nil),               // 77: tether.v1.TokenStatusList
-	(*BudgetSet)(nil),                     // 78: tether.v1.BudgetSet
-	(*UsageEvent)(nil),                    // 79: tether.v1.UsageEvent
-	(*UsageEventList)(nil),                // 80: tether.v1.UsageEventList
-	(*WorkspaceRoot)(nil),                 // 81: tether.v1.WorkspaceRoot
-	(*Workspaces)(nil),                    // 82: tether.v1.Workspaces
-	(*Artifact)(nil),                      // 83: tether.v1.Artifact
-	(*SendKeys)(nil),                      // 84: tether.v1.SendKeys
-	(*SetPermissionMode)(nil),             // 85: tether.v1.SetPermissionMode
-	(*CommandResult)(nil),                 // 86: tether.v1.CommandResult
-	(*SyncResult)(nil),                    // 87: tether.v1.SyncResult
-	(*ModeResult)(nil),                    // 88: tether.v1.ModeResult
-	(*ScreenSnapshot)(nil),                // 89: tether.v1.ScreenSnapshot
-	(*ArtifactList)(nil),                  // 90: tether.v1.ArtifactList
-	(*Upload)(nil),                        // 91: tether.v1.Upload
-	(*ArtifactLink)(nil),                  // 92: tether.v1.ArtifactLink
-	(*Page)(nil),                          // 93: tether.v1.Page
-	(*PageList)(nil),                      // 94: tether.v1.PageList
-	(*Chat)(nil),                          // 95: tether.v1.Chat
-	(*ChatTarget)(nil),                    // 96: tether.v1.ChatTarget
-	(*ChatLink)(nil),                      // 97: tether.v1.ChatLink
-	(*CreateChat)(nil),                    // 98: tether.v1.CreateChat
-	(*UpdateChat)(nil),                    // 99: tether.v1.UpdateChat
-	(*SetChatTarget)(nil),                 // 100: tether.v1.SetChatTarget
-	(*LinkSession)(nil),                   // 101: tether.v1.LinkSession
-	(*ChatList)(nil),                      // 102: tether.v1.ChatList
-	(*ChatMessage)(nil),                   // 103: tether.v1.ChatMessage
-	(*ChatNote)(nil),                      // 104: tether.v1.ChatNote
-	(*ChatContext)(nil),                   // 105: tether.v1.ChatContext
-	(*TargetCandidate)(nil),               // 106: tether.v1.TargetCandidate
-	(*TargetSuggestions)(nil),             // 107: tether.v1.TargetSuggestions
-	(*UpdateAsset)(nil),                   // 108: tether.v1.UpdateAsset
-	(*UpdateManifest)(nil),                // 109: tether.v1.UpdateManifest
-	(*HistoryPosition)(nil),               // 110: tether.v1.HistoryPosition
-	(*HistoryChunk)(nil),                  // 111: tether.v1.HistoryChunk
-	(*HistorySynced)(nil),                 // 112: tether.v1.HistorySynced
-	(*HistoryEvent)(nil),                  // 113: tether.v1.HistoryEvent
-	(*HistoryPage)(nil),                   // 114: tether.v1.HistoryPage
-	(*HistoryHit)(nil),                    // 115: tether.v1.HistoryHit
-	(*HistorySearch)(nil),                 // 116: tether.v1.HistorySearch
-	(*HistoryChanges)(nil),                // 117: tether.v1.HistoryChanges
-	(*HistoryNodeStatus)(nil),             // 118: tether.v1.HistoryNodeStatus
-	(*HistoryStatus)(nil),                 // 119: tether.v1.HistoryStatus
-	(*Heartbeat)(nil),                     // 120: tether.v1.Heartbeat
-	(*EnvRef)(nil),                        // 121: tether.v1.EnvRef
-	(*JobSpec)(nil),                       // 122: tether.v1.JobSpec
-	(*Job)(nil),                           // 123: tether.v1.Job
-	(*JobList)(nil),                       // 124: tether.v1.JobList
-	(*JobReport)(nil),                     // 125: tether.v1.JobReport
-	(*JobLog)(nil),                        // 126: tether.v1.JobLog
-	(*JobLogTail)(nil),                    // 127: tether.v1.JobLogTail
-	nil,                                   // 128: tether.v1.ApprovalDecision.AnswersEntry
-	(*AgentCommand_JobCommand)(nil),       // 129: tether.v1.AgentCommand.JobCommand
-	(*AgentCommand_SyncProject)(nil),      // 130: tether.v1.AgentCommand.SyncProject
-	(*AgentCommand_StartRun)(nil),         // 131: tether.v1.AgentCommand.StartRun
-	(*AgentCommand_SendInput)(nil),        // 132: tether.v1.AgentCommand.SendInput
-	(*AgentCommand_SyncHistory)(nil),      // 133: tether.v1.AgentCommand.SyncHistory
-	(*AgentCommand_HistoryAck)(nil),       // 134: tether.v1.AgentCommand.HistoryAck
-	(*AgentCommand_SelfUpdate)(nil),       // 135: tether.v1.AgentCommand.SelfUpdate
-	(*AgentCommand_SetMode)(nil),          // 136: tether.v1.AgentCommand.SetMode
-	(*AgentCommand_Interrupt)(nil),        // 137: tether.v1.AgentCommand.Interrupt
-	(*AgentCommand_Mirror)(nil),           // 138: tether.v1.AgentCommand.Mirror
-	(*AgentCommand_StopMirror)(nil),       // 139: tether.v1.AgentCommand.StopMirror
-	(*AgentCommand_Stop)(nil),             // 140: tether.v1.AgentCommand.Stop
-	(*AgentCommand_Forget)(nil),           // 141: tether.v1.AgentCommand.Forget
-	(*AgentCommand_UploadTranscript)(nil), // 142: tether.v1.AgentCommand.UploadTranscript
-	(*AgentCommand_SnapshotCodebase)(nil), // 143: tether.v1.AgentCommand.SnapshotCodebase
-	(*AgentCommand_ScanCodebases)(nil),    // 144: tether.v1.AgentCommand.ScanCodebases
-	(*AgentCommand_CaptureScreen)(nil),    // 145: tether.v1.AgentCommand.CaptureScreen
-	(*AgentCommand_BackupSessions)(nil),   // 146: tether.v1.AgentCommand.BackupSessions
-	(*AgentCommand_FetchAttachment)(nil),  // 147: tether.v1.AgentCommand.FetchAttachment
-	nil,                                   // 148: tether.v1.AgentCommand.JobCommand.SecretEnvEntry
-	nil,                                   // 149: tether.v1.AgentCommand.BackupSessions.StoredEntry
-	nil,                                   // 150: tether.v1.UpdateManifest.PlatformsEntry
-	nil,                                   // 151: tether.v1.JobSpec.EnvEntry
-	(*Todo)(nil),                          // 152: tether.v1.Todo
-	(*TimelineItem)(nil),                  // 153: tether.v1.TimelineItem
-	(*ToolCard)(nil),                      // 154: tether.v1.ToolCard
+	(NodeState)(0),                        // 0: tether.v1.NodeState
+	(SessionState)(0),                     // 1: tether.v1.SessionState
+	(SessionHost)(0),                      // 2: tether.v1.SessionHost
+	(Decision)(0),                         // 3: tether.v1.Decision
+	(JobState)(0),                         // 4: tether.v1.JobState
+	(ApprovalRequest_Kind)(0),             // 5: tether.v1.ApprovalRequest.Kind
+	(RawEvents_Source)(0),                 // 6: tether.v1.RawEvents.Source
+	(*Frame)(nil),                         // 7: tether.v1.Frame
+	(*NodeStatus)(nil),                    // 8: tether.v1.NodeStatus
+	(*Gpu)(nil),                           // 9: tether.v1.Gpu
+	(*DoctorCheck)(nil),                   // 10: tether.v1.DoctorCheck
+	(*SessionInfo)(nil),                   // 11: tether.v1.SessionInfo
+	(*AgentProfile)(nil),                  // 12: tether.v1.AgentProfile
+	(*AgentProfileList)(nil),              // 13: tether.v1.AgentProfileList
+	(*SessionRemoved)(nil),                // 14: tether.v1.SessionRemoved
+	(*TimelineUpdate)(nil),                // 15: tether.v1.TimelineUpdate
+	(*TimelinePage)(nil),                  // 16: tether.v1.TimelinePage
+	(*ApprovalRequest)(nil),               // 17: tether.v1.ApprovalRequest
+	(*ApprovalDecision)(nil),              // 18: tether.v1.ApprovalDecision
+	(*ApprovalResolved)(nil),              // 19: tether.v1.ApprovalResolved
+	(*ClientPresence)(nil),                // 20: tether.v1.ClientPresence
+	(*ClientHello)(nil),                   // 21: tether.v1.ClientHello
+	(*ConnectedClient)(nil),               // 22: tether.v1.ConnectedClient
+	(*ClientList)(nil),                    // 23: tether.v1.ClientList
+	(*Subscribe)(nil),                     // 24: tether.v1.Subscribe
+	(*Unsubscribe)(nil),                   // 25: tether.v1.Unsubscribe
+	(*CreateSession)(nil),                 // 26: tether.v1.CreateSession
+	(*ArchiveSession)(nil),                // 27: tether.v1.ArchiveSession
+	(*SetGlobal)(nil),                     // 28: tether.v1.SetGlobal
+	(*SendMessage)(nil),                   // 29: tether.v1.SendMessage
+	(*InterruptSession)(nil),              // 30: tether.v1.InterruptSession
+	(*StopSession)(nil),                   // 31: tether.v1.StopSession
+	(*Welcome)(nil),                       // 32: tether.v1.Welcome
+	(*User)(nil),                          // 33: tether.v1.User
+	(*UserList)(nil),                      // 34: tether.v1.UserList
+	(*DeviceGrant)(nil),                   // 35: tether.v1.DeviceGrant
+	(*DeviceSlot)(nil),                    // 36: tether.v1.DeviceSlot
+	(*DeviceSlotList)(nil),                // 37: tether.v1.DeviceSlotList
+	(*BookSlotRequest)(nil),               // 38: tether.v1.BookSlotRequest
+	(*ChatShare)(nil),                     // 39: tether.v1.ChatShare
+	(*NotifyEndpoint)(nil),                // 40: tether.v1.NotifyEndpoint
+	(*Ack)(nil),                           // 41: tether.v1.Ack
+	(*Error)(nil),                         // 42: tether.v1.Error
+	(*AgentHello)(nil),                    // 43: tether.v1.AgentHello
+	(*SessionIndex)(nil),                  // 44: tether.v1.SessionIndex
+	(*RawEvents)(nil),                     // 45: tether.v1.RawEvents
+	(*AgentCommand)(nil),                  // 46: tether.v1.AgentCommand
+	(*Codebase)(nil),                      // 47: tether.v1.Codebase
+	(*CodebaseList)(nil),                  // 48: tether.v1.CodebaseList
+	(*SnapshotFile)(nil),                  // 49: tether.v1.SnapshotFile
+	(*SnapshotManifest)(nil),              // 50: tether.v1.SnapshotManifest
+	(*MissingBlobs)(nil),                  // 51: tether.v1.MissingBlobs
+	(*Snapshot)(nil),                      // 52: tether.v1.Snapshot
+	(*SnapshotList)(nil),                  // 53: tether.v1.SnapshotList
+	(*EnvKey)(nil),                        // 54: tether.v1.EnvKey
+	(*EnvFile)(nil),                       // 55: tether.v1.EnvFile
+	(*EnvFiles)(nil),                      // 56: tether.v1.EnvFiles
+	(*FoundCodebases)(nil),                // 57: tether.v1.FoundCodebases
+	(*Device)(nil),                        // 58: tether.v1.Device
+	(*DeviceList)(nil),                    // 59: tether.v1.DeviceList
+	(*PairingCode)(nil),                   // 60: tether.v1.PairingCode
+	(*PairRequest)(nil),                   // 61: tether.v1.PairRequest
+	(*PairResult)(nil),                    // 62: tether.v1.PairResult
+	(*Preferences)(nil),                   // 63: tether.v1.Preferences
+	(*TailnetDevice)(nil),                 // 64: tether.v1.TailnetDevice
+	(*Tailnet)(nil),                       // 65: tether.v1.Tailnet
+	(*LineageEvent)(nil),                  // 66: tether.v1.LineageEvent
+	(*LineageEvents)(nil),                 // 67: tether.v1.LineageEvents
+	(*UsageEntry)(nil),                    // 68: tether.v1.UsageEntry
+	(*UsageReport)(nil),                   // 69: tether.v1.UsageReport
+	(*UsageTotals)(nil),                   // 70: tether.v1.UsageTotals
+	(*NodeUsage)(nil),                     // 71: tether.v1.NodeUsage
+	(*PlanLimit)(nil),                     // 72: tether.v1.PlanLimit
+	(*PlanUsage)(nil),                     // 73: tether.v1.PlanUsage
+	(*SessionUsage)(nil),                  // 74: tether.v1.SessionUsage
+	(*UsageSummary)(nil),                  // 75: tether.v1.UsageSummary
+	(*ProviderBudget)(nil),                // 76: tether.v1.ProviderBudget
+	(*TokenStatus)(nil),                   // 77: tether.v1.TokenStatus
+	(*TokenStatusList)(nil),               // 78: tether.v1.TokenStatusList
+	(*BudgetSet)(nil),                     // 79: tether.v1.BudgetSet
+	(*UsageEvent)(nil),                    // 80: tether.v1.UsageEvent
+	(*UsageEventList)(nil),                // 81: tether.v1.UsageEventList
+	(*WorkspaceRoot)(nil),                 // 82: tether.v1.WorkspaceRoot
+	(*Workspaces)(nil),                    // 83: tether.v1.Workspaces
+	(*Artifact)(nil),                      // 84: tether.v1.Artifact
+	(*SendKeys)(nil),                      // 85: tether.v1.SendKeys
+	(*SetPermissionMode)(nil),             // 86: tether.v1.SetPermissionMode
+	(*CommandResult)(nil),                 // 87: tether.v1.CommandResult
+	(*SyncResult)(nil),                    // 88: tether.v1.SyncResult
+	(*ModeResult)(nil),                    // 89: tether.v1.ModeResult
+	(*ScreenSnapshot)(nil),                // 90: tether.v1.ScreenSnapshot
+	(*ArtifactList)(nil),                  // 91: tether.v1.ArtifactList
+	(*Upload)(nil),                        // 92: tether.v1.Upload
+	(*ArtifactLink)(nil),                  // 93: tether.v1.ArtifactLink
+	(*Page)(nil),                          // 94: tether.v1.Page
+	(*PageList)(nil),                      // 95: tether.v1.PageList
+	(*Chat)(nil),                          // 96: tether.v1.Chat
+	(*ChatTarget)(nil),                    // 97: tether.v1.ChatTarget
+	(*ChatLink)(nil),                      // 98: tether.v1.ChatLink
+	(*CreateChat)(nil),                    // 99: tether.v1.CreateChat
+	(*UpdateChat)(nil),                    // 100: tether.v1.UpdateChat
+	(*SetChatTarget)(nil),                 // 101: tether.v1.SetChatTarget
+	(*LinkSession)(nil),                   // 102: tether.v1.LinkSession
+	(*ChatList)(nil),                      // 103: tether.v1.ChatList
+	(*ChatMessage)(nil),                   // 104: tether.v1.ChatMessage
+	(*ChatNote)(nil),                      // 105: tether.v1.ChatNote
+	(*ChatContext)(nil),                   // 106: tether.v1.ChatContext
+	(*TargetCandidate)(nil),               // 107: tether.v1.TargetCandidate
+	(*TargetSuggestions)(nil),             // 108: tether.v1.TargetSuggestions
+	(*UpdateAsset)(nil),                   // 109: tether.v1.UpdateAsset
+	(*UpdateManifest)(nil),                // 110: tether.v1.UpdateManifest
+	(*HistoryPosition)(nil),               // 111: tether.v1.HistoryPosition
+	(*HistoryChunk)(nil),                  // 112: tether.v1.HistoryChunk
+	(*HistorySynced)(nil),                 // 113: tether.v1.HistorySynced
+	(*HistoryEvent)(nil),                  // 114: tether.v1.HistoryEvent
+	(*HistoryPage)(nil),                   // 115: tether.v1.HistoryPage
+	(*HistoryHit)(nil),                    // 116: tether.v1.HistoryHit
+	(*HistorySearch)(nil),                 // 117: tether.v1.HistorySearch
+	(*HistoryChanges)(nil),                // 118: tether.v1.HistoryChanges
+	(*HistoryNodeStatus)(nil),             // 119: tether.v1.HistoryNodeStatus
+	(*HistoryStatus)(nil),                 // 120: tether.v1.HistoryStatus
+	(*Heartbeat)(nil),                     // 121: tether.v1.Heartbeat
+	(*EnvRef)(nil),                        // 122: tether.v1.EnvRef
+	(*JobSpec)(nil),                       // 123: tether.v1.JobSpec
+	(*Job)(nil),                           // 124: tether.v1.Job
+	(*JobList)(nil),                       // 125: tether.v1.JobList
+	(*JobReport)(nil),                     // 126: tether.v1.JobReport
+	(*JobLog)(nil),                        // 127: tether.v1.JobLog
+	(*JobLogTail)(nil),                    // 128: tether.v1.JobLogTail
+	nil,                                   // 129: tether.v1.ApprovalDecision.AnswersEntry
+	(*AgentCommand_JobCommand)(nil),       // 130: tether.v1.AgentCommand.JobCommand
+	(*AgentCommand_SyncProject)(nil),      // 131: tether.v1.AgentCommand.SyncProject
+	(*AgentCommand_StartRun)(nil),         // 132: tether.v1.AgentCommand.StartRun
+	(*AgentCommand_SendInput)(nil),        // 133: tether.v1.AgentCommand.SendInput
+	(*AgentCommand_SyncHistory)(nil),      // 134: tether.v1.AgentCommand.SyncHistory
+	(*AgentCommand_HistoryAck)(nil),       // 135: tether.v1.AgentCommand.HistoryAck
+	(*AgentCommand_SelfUpdate)(nil),       // 136: tether.v1.AgentCommand.SelfUpdate
+	(*AgentCommand_SetMode)(nil),          // 137: tether.v1.AgentCommand.SetMode
+	(*AgentCommand_Interrupt)(nil),        // 138: tether.v1.AgentCommand.Interrupt
+	(*AgentCommand_Mirror)(nil),           // 139: tether.v1.AgentCommand.Mirror
+	(*AgentCommand_StopMirror)(nil),       // 140: tether.v1.AgentCommand.StopMirror
+	(*AgentCommand_Stop)(nil),             // 141: tether.v1.AgentCommand.Stop
+	(*AgentCommand_Forget)(nil),           // 142: tether.v1.AgentCommand.Forget
+	(*AgentCommand_UploadTranscript)(nil), // 143: tether.v1.AgentCommand.UploadTranscript
+	(*AgentCommand_SnapshotCodebase)(nil), // 144: tether.v1.AgentCommand.SnapshotCodebase
+	(*AgentCommand_ScanCodebases)(nil),    // 145: tether.v1.AgentCommand.ScanCodebases
+	(*AgentCommand_CaptureScreen)(nil),    // 146: tether.v1.AgentCommand.CaptureScreen
+	(*AgentCommand_BackupSessions)(nil),   // 147: tether.v1.AgentCommand.BackupSessions
+	(*AgentCommand_FetchAttachment)(nil),  // 148: tether.v1.AgentCommand.FetchAttachment
+	nil,                                   // 149: tether.v1.AgentCommand.JobCommand.SecretEnvEntry
+	nil,                                   // 150: tether.v1.AgentCommand.BackupSessions.StoredEntry
+	nil,                                   // 151: tether.v1.UpdateManifest.PlatformsEntry
+	nil,                                   // 152: tether.v1.JobSpec.EnvEntry
+	(*Todo)(nil),                          // 153: tether.v1.Todo
+	(*TimelineItem)(nil),                  // 154: tether.v1.TimelineItem
+	(*ToolCard)(nil),                      // 155: tether.v1.ToolCard
 }
 var file_tether_v1_tether_proto_depIdxs = []int32{
-	20,  // 0: tether.v1.Frame.client_hello:type_name -> tether.v1.ClientHello
-	23,  // 1: tether.v1.Frame.subscribe:type_name -> tether.v1.Subscribe
-	24,  // 2: tether.v1.Frame.unsubscribe:type_name -> tether.v1.Unsubscribe
-	25,  // 3: tether.v1.Frame.create_session:type_name -> tether.v1.CreateSession
-	28,  // 4: tether.v1.Frame.send_message:type_name -> tether.v1.SendMessage
-	29,  // 5: tether.v1.Frame.interrupt_session:type_name -> tether.v1.InterruptSession
-	17,  // 6: tether.v1.Frame.approval_decision:type_name -> tether.v1.ApprovalDecision
-	30,  // 7: tether.v1.Frame.stop_session:type_name -> tether.v1.StopSession
-	19,  // 8: tether.v1.Frame.client_presence:type_name -> tether.v1.ClientPresence
-	120, // 9: tether.v1.Frame.heartbeat:type_name -> tether.v1.Heartbeat
-	31,  // 10: tether.v1.Frame.welcome:type_name -> tether.v1.Welcome
-	40,  // 11: tether.v1.Frame.ack:type_name -> tether.v1.Ack
-	41,  // 12: tether.v1.Frame.error:type_name -> tether.v1.Error
-	7,   // 13: tether.v1.Frame.node_status:type_name -> tether.v1.NodeStatus
-	10,  // 14: tether.v1.Frame.session_info:type_name -> tether.v1.SessionInfo
-	14,  // 15: tether.v1.Frame.timeline:type_name -> tether.v1.TimelineUpdate
-	16,  // 16: tether.v1.Frame.approval_requested:type_name -> tether.v1.ApprovalRequest
-	18,  // 17: tether.v1.Frame.approval_resolved:type_name -> tether.v1.ApprovalResolved
-	13,  // 18: tether.v1.Frame.session_removed:type_name -> tether.v1.SessionRemoved
-	62,  // 19: tether.v1.Frame.preferences:type_name -> tether.v1.Preferences
-	83,  // 20: tether.v1.Frame.artifact_added:type_name -> tether.v1.Artifact
-	95,  // 21: tether.v1.Frame.chat:type_name -> tether.v1.Chat
-	109, // 22: tether.v1.Frame.update_available:type_name -> tether.v1.UpdateManifest
-	39,  // 23: tether.v1.Frame.notify_endpoint:type_name -> tether.v1.NotifyEndpoint
-	123, // 24: tether.v1.Frame.job:type_name -> tether.v1.Job
-	42,  // 25: tether.v1.Frame.agent_hello:type_name -> tether.v1.AgentHello
-	43,  // 26: tether.v1.Frame.session_index:type_name -> tether.v1.SessionIndex
-	44,  // 27: tether.v1.Frame.raw_events:type_name -> tether.v1.RawEvents
-	68,  // 28: tether.v1.Frame.usage_report:type_name -> tether.v1.UsageReport
-	72,  // 29: tether.v1.Frame.plan_usage:type_name -> tether.v1.PlanUsage
-	89,  // 30: tether.v1.Frame.screen_snapshot:type_name -> tether.v1.ScreenSnapshot
-	88,  // 31: tether.v1.Frame.mode_result:type_name -> tether.v1.ModeResult
-	86,  // 32: tether.v1.Frame.command_result:type_name -> tether.v1.CommandResult
-	111, // 33: tether.v1.Frame.history_chunk:type_name -> tether.v1.HistoryChunk
-	112, // 34: tether.v1.Frame.history_synced:type_name -> tether.v1.HistorySynced
-	87,  // 35: tether.v1.Frame.sync_result:type_name -> tether.v1.SyncResult
-	125, // 36: tether.v1.Frame.job_report:type_name -> tether.v1.JobReport
-	126, // 37: tether.v1.Frame.job_log:type_name -> tether.v1.JobLog
-	45,  // 38: tether.v1.Frame.agent_command:type_name -> tether.v1.AgentCommand
-	9,   // 39: tether.v1.NodeStatus.checks:type_name -> tether.v1.DoctorCheck
-	8,   // 40: tether.v1.NodeStatus.gpus:type_name -> tether.v1.Gpu
-	34,  // 41: tether.v1.NodeStatus.grants:type_name -> tether.v1.DeviceGrant
-	35,  // 42: tether.v1.NodeStatus.slots:type_name -> tether.v1.DeviceSlot
-	0,   // 43: tether.v1.SessionInfo.state:type_name -> tether.v1.SessionState
-	152, // 44: tether.v1.SessionInfo.todos:type_name -> tether.v1.Todo
-	1,   // 45: tether.v1.SessionInfo.host:type_name -> tether.v1.SessionHost
-	11,  // 46: tether.v1.AgentProfileList.profiles:type_name -> tether.v1.AgentProfile
-	153, // 47: tether.v1.TimelineUpdate.items:type_name -> tether.v1.TimelineItem
-	153, // 48: tether.v1.TimelinePage.items:type_name -> tether.v1.TimelineItem
-	154, // 49: tether.v1.ApprovalRequest.preview:type_name -> tether.v1.ToolCard
-	4,   // 50: tether.v1.ApprovalRequest.kind:type_name -> tether.v1.ApprovalRequest.Kind
-	2,   // 51: tether.v1.ApprovalDecision.decision:type_name -> tether.v1.Decision
-	128, // 52: tether.v1.ApprovalDecision.answers:type_name -> tether.v1.ApprovalDecision.AnswersEntry
-	2,   // 53: tether.v1.ApprovalResolved.decision:type_name -> tether.v1.Decision
-	21,  // 54: tether.v1.ClientList.clients:type_name -> tether.v1.ConnectedClient
-	7,   // 55: tether.v1.Welcome.nodes:type_name -> tether.v1.NodeStatus
-	10,  // 56: tether.v1.Welcome.sessions:type_name -> tether.v1.SessionInfo
-	16,  // 57: tether.v1.Welcome.pending_approvals:type_name -> tether.v1.ApprovalRequest
-	62,  // 58: tether.v1.Welcome.preferences:type_name -> tether.v1.Preferences
-	95,  // 59: tether.v1.Welcome.chats:type_name -> tether.v1.Chat
-	109, // 60: tether.v1.Welcome.update:type_name -> tether.v1.UpdateManifest
-	32,  // 61: tether.v1.Welcome.me:type_name -> tether.v1.User
-	32,  // 62: tether.v1.Welcome.users:type_name -> tether.v1.User
-	12,  // 63: tether.v1.Welcome.profiles:type_name -> tether.v1.AgentProfileList
-	76,  // 64: tether.v1.Welcome.token_status:type_name -> tether.v1.TokenStatus
-	32,  // 65: tether.v1.UserList.users:type_name -> tether.v1.User
-	35,  // 66: tether.v1.DeviceSlotList.slots:type_name -> tether.v1.DeviceSlot
-	7,   // 67: tether.v1.AgentHello.status:type_name -> tether.v1.NodeStatus
-	10,  // 68: tether.v1.SessionIndex.sessions:type_name -> tether.v1.SessionInfo
-	5,   // 69: tether.v1.RawEvents.source:type_name -> tether.v1.RawEvents.Source
-	131, // 70: tether.v1.AgentCommand.start:type_name -> tether.v1.AgentCommand.StartRun
-	132, // 71: tether.v1.AgentCommand.send:type_name -> tether.v1.AgentCommand.SendInput
-	137, // 72: tether.v1.AgentCommand.interrupt:type_name -> tether.v1.AgentCommand.Interrupt
-	138, // 73: tether.v1.AgentCommand.mirror:type_name -> tether.v1.AgentCommand.Mirror
-	139, // 74: tether.v1.AgentCommand.stop_mirror:type_name -> tether.v1.AgentCommand.StopMirror
-	140, // 75: tether.v1.AgentCommand.stop:type_name -> tether.v1.AgentCommand.Stop
-	141, // 76: tether.v1.AgentCommand.forget:type_name -> tether.v1.AgentCommand.Forget
-	142, // 77: tether.v1.AgentCommand.upload_transcript:type_name -> tether.v1.AgentCommand.UploadTranscript
-	143, // 78: tether.v1.AgentCommand.snapshot:type_name -> tether.v1.AgentCommand.SnapshotCodebase
-	144, // 79: tether.v1.AgentCommand.scan:type_name -> tether.v1.AgentCommand.ScanCodebases
-	147, // 80: tether.v1.AgentCommand.fetch:type_name -> tether.v1.AgentCommand.FetchAttachment
-	84,  // 81: tether.v1.AgentCommand.keys:type_name -> tether.v1.SendKeys
-	145, // 82: tether.v1.AgentCommand.capture:type_name -> tether.v1.AgentCommand.CaptureScreen
-	136, // 83: tether.v1.AgentCommand.set_mode:type_name -> tether.v1.AgentCommand.SetMode
-	146, // 84: tether.v1.AgentCommand.backup:type_name -> tether.v1.AgentCommand.BackupSessions
-	135, // 85: tether.v1.AgentCommand.self_update:type_name -> tether.v1.AgentCommand.SelfUpdate
-	133, // 86: tether.v1.AgentCommand.sync_history:type_name -> tether.v1.AgentCommand.SyncHistory
-	134, // 87: tether.v1.AgentCommand.history_ack:type_name -> tether.v1.AgentCommand.HistoryAck
-	130, // 88: tether.v1.AgentCommand.sync_project:type_name -> tether.v1.AgentCommand.SyncProject
-	129, // 89: tether.v1.AgentCommand.job:type_name -> tether.v1.AgentCommand.JobCommand
-	54,  // 90: tether.v1.Codebase.env:type_name -> tether.v1.EnvFile
-	46,  // 91: tether.v1.CodebaseList.codebases:type_name -> tether.v1.Codebase
-	48,  // 92: tether.v1.SnapshotManifest.files:type_name -> tether.v1.SnapshotFile
-	51,  // 93: tether.v1.SnapshotList.snapshots:type_name -> tether.v1.Snapshot
-	53,  // 94: tether.v1.EnvFile.keys:type_name -> tether.v1.EnvKey
-	54,  // 95: tether.v1.EnvFiles.files:type_name -> tether.v1.EnvFile
-	46,  // 96: tether.v1.FoundCodebases.codebases:type_name -> tether.v1.Codebase
-	57,  // 97: tether.v1.DeviceList.devices:type_name -> tether.v1.Device
-	57,  // 98: tether.v1.PairResult.device:type_name -> tether.v1.Device
-	32,  // 99: tether.v1.PairResult.user:type_name -> tether.v1.User
-	63,  // 100: tether.v1.Tailnet.devices:type_name -> tether.v1.TailnetDevice
-	65,  // 101: tether.v1.LineageEvents.events:type_name -> tether.v1.LineageEvent
-	67,  // 102: tether.v1.UsageReport.entries:type_name -> tether.v1.UsageEntry
-	69,  // 103: tether.v1.NodeUsage.window:type_name -> tether.v1.UsageTotals
-	69,  // 104: tether.v1.NodeUsage.today:type_name -> tether.v1.UsageTotals
-	69,  // 105: tether.v1.NodeUsage.week:type_name -> tether.v1.UsageTotals
-	72,  // 106: tether.v1.NodeUsage.plan:type_name -> tether.v1.PlanUsage
-	71,  // 107: tether.v1.PlanUsage.limits:type_name -> tether.v1.PlanLimit
-	69,  // 108: tether.v1.SessionUsage.total:type_name -> tether.v1.UsageTotals
-	70,  // 109: tether.v1.UsageSummary.nodes:type_name -> tether.v1.NodeUsage
-	73,  // 110: tether.v1.UsageSummary.sessions:type_name -> tether.v1.SessionUsage
-	75,  // 111: tether.v1.TokenStatus.providers:type_name -> tether.v1.ProviderBudget
-	76,  // 112: tether.v1.TokenStatusList.statuses:type_name -> tether.v1.TokenStatus
-	79,  // 113: tether.v1.UsageEventList.events:type_name -> tether.v1.UsageEvent
-	81,  // 114: tether.v1.Workspaces.roots:type_name -> tether.v1.WorkspaceRoot
-	83,  // 115: tether.v1.ArtifactList.artifacts:type_name -> tether.v1.Artifact
-	83,  // 116: tether.v1.Upload.artifact:type_name -> tether.v1.Artifact
-	93,  // 117: tether.v1.PageList.pages:type_name -> tether.v1.Page
-	96,  // 118: tether.v1.Chat.target:type_name -> tether.v1.ChatTarget
-	97,  // 119: tether.v1.Chat.sessions:type_name -> tether.v1.ChatLink
-	38,  // 120: tether.v1.Chat.shares:type_name -> tether.v1.ChatShare
-	96,  // 121: tether.v1.CreateChat.target:type_name -> tether.v1.ChatTarget
-	96,  // 122: tether.v1.SetChatTarget.target:type_name -> tether.v1.ChatTarget
-	95,  // 123: tether.v1.ChatList.chats:type_name -> tether.v1.Chat
-	95,  // 124: tether.v1.ChatContext.chat:type_name -> tether.v1.Chat
-	103, // 125: tether.v1.ChatContext.messages:type_name -> tether.v1.ChatMessage
-	104, // 126: tether.v1.ChatContext.notes:type_name -> tether.v1.ChatNote
-	106, // 127: tether.v1.TargetSuggestions.candidates:type_name -> tether.v1.TargetCandidate
-	106, // 128: tether.v1.TargetSuggestions.pick:type_name -> tether.v1.TargetCandidate
-	150, // 129: tether.v1.UpdateManifest.platforms:type_name -> tether.v1.UpdateManifest.PlatformsEntry
-	113, // 130: tether.v1.HistoryPage.events:type_name -> tether.v1.HistoryEvent
-	113, // 131: tether.v1.HistoryHit.event:type_name -> tether.v1.HistoryEvent
-	115, // 132: tether.v1.HistorySearch.hits:type_name -> tether.v1.HistoryHit
-	113, // 133: tether.v1.HistoryChanges.events:type_name -> tether.v1.HistoryEvent
-	110, // 134: tether.v1.HistoryChanges.resets:type_name -> tether.v1.HistoryPosition
-	118, // 135: tether.v1.HistoryStatus.nodes:type_name -> tether.v1.HistoryNodeStatus
-	151, // 136: tether.v1.JobSpec.env:type_name -> tether.v1.JobSpec.EnvEntry
-	121, // 137: tether.v1.JobSpec.env_from:type_name -> tether.v1.EnvRef
-	122, // 138: tether.v1.Job.spec:type_name -> tether.v1.JobSpec
-	3,   // 139: tether.v1.Job.state:type_name -> tether.v1.JobState
-	123, // 140: tether.v1.JobList.jobs:type_name -> tether.v1.Job
-	123, // 141: tether.v1.JobReport.jobs:type_name -> tether.v1.Job
-	122, // 142: tether.v1.AgentCommand.JobCommand.spec:type_name -> tether.v1.JobSpec
-	148, // 143: tether.v1.AgentCommand.JobCommand.secret_env:type_name -> tether.v1.AgentCommand.JobCommand.SecretEnvEntry
-	83,  // 144: tether.v1.AgentCommand.StartRun.attachments:type_name -> tether.v1.Artifact
-	11,  // 145: tether.v1.AgentCommand.StartRun.profile:type_name -> tether.v1.AgentProfile
-	83,  // 146: tether.v1.AgentCommand.SendInput.attachments:type_name -> tether.v1.Artifact
-	110, // 147: tether.v1.AgentCommand.SyncHistory.positions:type_name -> tether.v1.HistoryPosition
-	108, // 148: tether.v1.AgentCommand.SelfUpdate.asset:type_name -> tether.v1.UpdateAsset
-	46,  // 149: tether.v1.AgentCommand.SnapshotCodebase.codebase:type_name -> tether.v1.Codebase
-	149, // 150: tether.v1.AgentCommand.BackupSessions.stored:type_name -> tether.v1.AgentCommand.BackupSessions.StoredEntry
-	83,  // 151: tether.v1.AgentCommand.FetchAttachment.artifact:type_name -> tether.v1.Artifact
-	108, // 152: tether.v1.UpdateManifest.PlatformsEntry.value:type_name -> tether.v1.UpdateAsset
-	153, // [153:153] is the sub-list for method output_type
-	153, // [153:153] is the sub-list for method input_type
-	153, // [153:153] is the sub-list for extension type_name
-	153, // [153:153] is the sub-list for extension extendee
-	0,   // [0:153] is the sub-list for field type_name
+	21,  // 0: tether.v1.Frame.client_hello:type_name -> tether.v1.ClientHello
+	24,  // 1: tether.v1.Frame.subscribe:type_name -> tether.v1.Subscribe
+	25,  // 2: tether.v1.Frame.unsubscribe:type_name -> tether.v1.Unsubscribe
+	26,  // 3: tether.v1.Frame.create_session:type_name -> tether.v1.CreateSession
+	29,  // 4: tether.v1.Frame.send_message:type_name -> tether.v1.SendMessage
+	30,  // 5: tether.v1.Frame.interrupt_session:type_name -> tether.v1.InterruptSession
+	18,  // 6: tether.v1.Frame.approval_decision:type_name -> tether.v1.ApprovalDecision
+	31,  // 7: tether.v1.Frame.stop_session:type_name -> tether.v1.StopSession
+	20,  // 8: tether.v1.Frame.client_presence:type_name -> tether.v1.ClientPresence
+	121, // 9: tether.v1.Frame.heartbeat:type_name -> tether.v1.Heartbeat
+	32,  // 10: tether.v1.Frame.welcome:type_name -> tether.v1.Welcome
+	41,  // 11: tether.v1.Frame.ack:type_name -> tether.v1.Ack
+	42,  // 12: tether.v1.Frame.error:type_name -> tether.v1.Error
+	8,   // 13: tether.v1.Frame.node_status:type_name -> tether.v1.NodeStatus
+	11,  // 14: tether.v1.Frame.session_info:type_name -> tether.v1.SessionInfo
+	15,  // 15: tether.v1.Frame.timeline:type_name -> tether.v1.TimelineUpdate
+	17,  // 16: tether.v1.Frame.approval_requested:type_name -> tether.v1.ApprovalRequest
+	19,  // 17: tether.v1.Frame.approval_resolved:type_name -> tether.v1.ApprovalResolved
+	14,  // 18: tether.v1.Frame.session_removed:type_name -> tether.v1.SessionRemoved
+	63,  // 19: tether.v1.Frame.preferences:type_name -> tether.v1.Preferences
+	84,  // 20: tether.v1.Frame.artifact_added:type_name -> tether.v1.Artifact
+	96,  // 21: tether.v1.Frame.chat:type_name -> tether.v1.Chat
+	110, // 22: tether.v1.Frame.update_available:type_name -> tether.v1.UpdateManifest
+	40,  // 23: tether.v1.Frame.notify_endpoint:type_name -> tether.v1.NotifyEndpoint
+	124, // 24: tether.v1.Frame.job:type_name -> tether.v1.Job
+	43,  // 25: tether.v1.Frame.agent_hello:type_name -> tether.v1.AgentHello
+	44,  // 26: tether.v1.Frame.session_index:type_name -> tether.v1.SessionIndex
+	45,  // 27: tether.v1.Frame.raw_events:type_name -> tether.v1.RawEvents
+	69,  // 28: tether.v1.Frame.usage_report:type_name -> tether.v1.UsageReport
+	73,  // 29: tether.v1.Frame.plan_usage:type_name -> tether.v1.PlanUsage
+	90,  // 30: tether.v1.Frame.screen_snapshot:type_name -> tether.v1.ScreenSnapshot
+	89,  // 31: tether.v1.Frame.mode_result:type_name -> tether.v1.ModeResult
+	87,  // 32: tether.v1.Frame.command_result:type_name -> tether.v1.CommandResult
+	112, // 33: tether.v1.Frame.history_chunk:type_name -> tether.v1.HistoryChunk
+	113, // 34: tether.v1.Frame.history_synced:type_name -> tether.v1.HistorySynced
+	88,  // 35: tether.v1.Frame.sync_result:type_name -> tether.v1.SyncResult
+	126, // 36: tether.v1.Frame.job_report:type_name -> tether.v1.JobReport
+	127, // 37: tether.v1.Frame.job_log:type_name -> tether.v1.JobLog
+	46,  // 38: tether.v1.Frame.agent_command:type_name -> tether.v1.AgentCommand
+	10,  // 39: tether.v1.NodeStatus.checks:type_name -> tether.v1.DoctorCheck
+	9,   // 40: tether.v1.NodeStatus.gpus:type_name -> tether.v1.Gpu
+	0,   // 41: tether.v1.NodeStatus.state:type_name -> tether.v1.NodeState
+	35,  // 42: tether.v1.NodeStatus.grants:type_name -> tether.v1.DeviceGrant
+	36,  // 43: tether.v1.NodeStatus.slots:type_name -> tether.v1.DeviceSlot
+	1,   // 44: tether.v1.SessionInfo.state:type_name -> tether.v1.SessionState
+	153, // 45: tether.v1.SessionInfo.todos:type_name -> tether.v1.Todo
+	2,   // 46: tether.v1.SessionInfo.host:type_name -> tether.v1.SessionHost
+	12,  // 47: tether.v1.AgentProfileList.profiles:type_name -> tether.v1.AgentProfile
+	154, // 48: tether.v1.TimelineUpdate.items:type_name -> tether.v1.TimelineItem
+	154, // 49: tether.v1.TimelinePage.items:type_name -> tether.v1.TimelineItem
+	155, // 50: tether.v1.ApprovalRequest.preview:type_name -> tether.v1.ToolCard
+	5,   // 51: tether.v1.ApprovalRequest.kind:type_name -> tether.v1.ApprovalRequest.Kind
+	3,   // 52: tether.v1.ApprovalDecision.decision:type_name -> tether.v1.Decision
+	129, // 53: tether.v1.ApprovalDecision.answers:type_name -> tether.v1.ApprovalDecision.AnswersEntry
+	3,   // 54: tether.v1.ApprovalResolved.decision:type_name -> tether.v1.Decision
+	22,  // 55: tether.v1.ClientList.clients:type_name -> tether.v1.ConnectedClient
+	8,   // 56: tether.v1.Welcome.nodes:type_name -> tether.v1.NodeStatus
+	11,  // 57: tether.v1.Welcome.sessions:type_name -> tether.v1.SessionInfo
+	17,  // 58: tether.v1.Welcome.pending_approvals:type_name -> tether.v1.ApprovalRequest
+	63,  // 59: tether.v1.Welcome.preferences:type_name -> tether.v1.Preferences
+	96,  // 60: tether.v1.Welcome.chats:type_name -> tether.v1.Chat
+	110, // 61: tether.v1.Welcome.update:type_name -> tether.v1.UpdateManifest
+	33,  // 62: tether.v1.Welcome.me:type_name -> tether.v1.User
+	33,  // 63: tether.v1.Welcome.users:type_name -> tether.v1.User
+	13,  // 64: tether.v1.Welcome.profiles:type_name -> tether.v1.AgentProfileList
+	77,  // 65: tether.v1.Welcome.token_status:type_name -> tether.v1.TokenStatus
+	33,  // 66: tether.v1.UserList.users:type_name -> tether.v1.User
+	36,  // 67: tether.v1.DeviceSlotList.slots:type_name -> tether.v1.DeviceSlot
+	8,   // 68: tether.v1.AgentHello.status:type_name -> tether.v1.NodeStatus
+	11,  // 69: tether.v1.SessionIndex.sessions:type_name -> tether.v1.SessionInfo
+	6,   // 70: tether.v1.RawEvents.source:type_name -> tether.v1.RawEvents.Source
+	132, // 71: tether.v1.AgentCommand.start:type_name -> tether.v1.AgentCommand.StartRun
+	133, // 72: tether.v1.AgentCommand.send:type_name -> tether.v1.AgentCommand.SendInput
+	138, // 73: tether.v1.AgentCommand.interrupt:type_name -> tether.v1.AgentCommand.Interrupt
+	139, // 74: tether.v1.AgentCommand.mirror:type_name -> tether.v1.AgentCommand.Mirror
+	140, // 75: tether.v1.AgentCommand.stop_mirror:type_name -> tether.v1.AgentCommand.StopMirror
+	141, // 76: tether.v1.AgentCommand.stop:type_name -> tether.v1.AgentCommand.Stop
+	142, // 77: tether.v1.AgentCommand.forget:type_name -> tether.v1.AgentCommand.Forget
+	143, // 78: tether.v1.AgentCommand.upload_transcript:type_name -> tether.v1.AgentCommand.UploadTranscript
+	144, // 79: tether.v1.AgentCommand.snapshot:type_name -> tether.v1.AgentCommand.SnapshotCodebase
+	145, // 80: tether.v1.AgentCommand.scan:type_name -> tether.v1.AgentCommand.ScanCodebases
+	148, // 81: tether.v1.AgentCommand.fetch:type_name -> tether.v1.AgentCommand.FetchAttachment
+	85,  // 82: tether.v1.AgentCommand.keys:type_name -> tether.v1.SendKeys
+	146, // 83: tether.v1.AgentCommand.capture:type_name -> tether.v1.AgentCommand.CaptureScreen
+	137, // 84: tether.v1.AgentCommand.set_mode:type_name -> tether.v1.AgentCommand.SetMode
+	147, // 85: tether.v1.AgentCommand.backup:type_name -> tether.v1.AgentCommand.BackupSessions
+	136, // 86: tether.v1.AgentCommand.self_update:type_name -> tether.v1.AgentCommand.SelfUpdate
+	134, // 87: tether.v1.AgentCommand.sync_history:type_name -> tether.v1.AgentCommand.SyncHistory
+	135, // 88: tether.v1.AgentCommand.history_ack:type_name -> tether.v1.AgentCommand.HistoryAck
+	131, // 89: tether.v1.AgentCommand.sync_project:type_name -> tether.v1.AgentCommand.SyncProject
+	130, // 90: tether.v1.AgentCommand.job:type_name -> tether.v1.AgentCommand.JobCommand
+	55,  // 91: tether.v1.Codebase.env:type_name -> tether.v1.EnvFile
+	47,  // 92: tether.v1.CodebaseList.codebases:type_name -> tether.v1.Codebase
+	49,  // 93: tether.v1.SnapshotManifest.files:type_name -> tether.v1.SnapshotFile
+	52,  // 94: tether.v1.SnapshotList.snapshots:type_name -> tether.v1.Snapshot
+	54,  // 95: tether.v1.EnvFile.keys:type_name -> tether.v1.EnvKey
+	55,  // 96: tether.v1.EnvFiles.files:type_name -> tether.v1.EnvFile
+	47,  // 97: tether.v1.FoundCodebases.codebases:type_name -> tether.v1.Codebase
+	58,  // 98: tether.v1.DeviceList.devices:type_name -> tether.v1.Device
+	58,  // 99: tether.v1.PairResult.device:type_name -> tether.v1.Device
+	33,  // 100: tether.v1.PairResult.user:type_name -> tether.v1.User
+	0,   // 101: tether.v1.TailnetDevice.state:type_name -> tether.v1.NodeState
+	64,  // 102: tether.v1.Tailnet.devices:type_name -> tether.v1.TailnetDevice
+	66,  // 103: tether.v1.LineageEvents.events:type_name -> tether.v1.LineageEvent
+	68,  // 104: tether.v1.UsageReport.entries:type_name -> tether.v1.UsageEntry
+	70,  // 105: tether.v1.NodeUsage.window:type_name -> tether.v1.UsageTotals
+	70,  // 106: tether.v1.NodeUsage.today:type_name -> tether.v1.UsageTotals
+	70,  // 107: tether.v1.NodeUsage.week:type_name -> tether.v1.UsageTotals
+	73,  // 108: tether.v1.NodeUsage.plan:type_name -> tether.v1.PlanUsage
+	72,  // 109: tether.v1.PlanUsage.limits:type_name -> tether.v1.PlanLimit
+	70,  // 110: tether.v1.SessionUsage.total:type_name -> tether.v1.UsageTotals
+	71,  // 111: tether.v1.UsageSummary.nodes:type_name -> tether.v1.NodeUsage
+	74,  // 112: tether.v1.UsageSummary.sessions:type_name -> tether.v1.SessionUsage
+	76,  // 113: tether.v1.TokenStatus.providers:type_name -> tether.v1.ProviderBudget
+	77,  // 114: tether.v1.TokenStatusList.statuses:type_name -> tether.v1.TokenStatus
+	80,  // 115: tether.v1.UsageEventList.events:type_name -> tether.v1.UsageEvent
+	82,  // 116: tether.v1.Workspaces.roots:type_name -> tether.v1.WorkspaceRoot
+	84,  // 117: tether.v1.ArtifactList.artifacts:type_name -> tether.v1.Artifact
+	84,  // 118: tether.v1.Upload.artifact:type_name -> tether.v1.Artifact
+	94,  // 119: tether.v1.PageList.pages:type_name -> tether.v1.Page
+	97,  // 120: tether.v1.Chat.target:type_name -> tether.v1.ChatTarget
+	98,  // 121: tether.v1.Chat.sessions:type_name -> tether.v1.ChatLink
+	39,  // 122: tether.v1.Chat.shares:type_name -> tether.v1.ChatShare
+	97,  // 123: tether.v1.CreateChat.target:type_name -> tether.v1.ChatTarget
+	97,  // 124: tether.v1.SetChatTarget.target:type_name -> tether.v1.ChatTarget
+	96,  // 125: tether.v1.ChatList.chats:type_name -> tether.v1.Chat
+	96,  // 126: tether.v1.ChatContext.chat:type_name -> tether.v1.Chat
+	104, // 127: tether.v1.ChatContext.messages:type_name -> tether.v1.ChatMessage
+	105, // 128: tether.v1.ChatContext.notes:type_name -> tether.v1.ChatNote
+	107, // 129: tether.v1.TargetSuggestions.candidates:type_name -> tether.v1.TargetCandidate
+	107, // 130: tether.v1.TargetSuggestions.pick:type_name -> tether.v1.TargetCandidate
+	151, // 131: tether.v1.UpdateManifest.platforms:type_name -> tether.v1.UpdateManifest.PlatformsEntry
+	114, // 132: tether.v1.HistoryPage.events:type_name -> tether.v1.HistoryEvent
+	114, // 133: tether.v1.HistoryHit.event:type_name -> tether.v1.HistoryEvent
+	116, // 134: tether.v1.HistorySearch.hits:type_name -> tether.v1.HistoryHit
+	114, // 135: tether.v1.HistoryChanges.events:type_name -> tether.v1.HistoryEvent
+	111, // 136: tether.v1.HistoryChanges.resets:type_name -> tether.v1.HistoryPosition
+	119, // 137: tether.v1.HistoryStatus.nodes:type_name -> tether.v1.HistoryNodeStatus
+	152, // 138: tether.v1.JobSpec.env:type_name -> tether.v1.JobSpec.EnvEntry
+	122, // 139: tether.v1.JobSpec.env_from:type_name -> tether.v1.EnvRef
+	123, // 140: tether.v1.Job.spec:type_name -> tether.v1.JobSpec
+	4,   // 141: tether.v1.Job.state:type_name -> tether.v1.JobState
+	124, // 142: tether.v1.JobList.jobs:type_name -> tether.v1.Job
+	124, // 143: tether.v1.JobReport.jobs:type_name -> tether.v1.Job
+	123, // 144: tether.v1.AgentCommand.JobCommand.spec:type_name -> tether.v1.JobSpec
+	149, // 145: tether.v1.AgentCommand.JobCommand.secret_env:type_name -> tether.v1.AgentCommand.JobCommand.SecretEnvEntry
+	84,  // 146: tether.v1.AgentCommand.StartRun.attachments:type_name -> tether.v1.Artifact
+	12,  // 147: tether.v1.AgentCommand.StartRun.profile:type_name -> tether.v1.AgentProfile
+	84,  // 148: tether.v1.AgentCommand.SendInput.attachments:type_name -> tether.v1.Artifact
+	111, // 149: tether.v1.AgentCommand.SyncHistory.positions:type_name -> tether.v1.HistoryPosition
+	109, // 150: tether.v1.AgentCommand.SelfUpdate.asset:type_name -> tether.v1.UpdateAsset
+	47,  // 151: tether.v1.AgentCommand.SnapshotCodebase.codebase:type_name -> tether.v1.Codebase
+	150, // 152: tether.v1.AgentCommand.BackupSessions.stored:type_name -> tether.v1.AgentCommand.BackupSessions.StoredEntry
+	84,  // 153: tether.v1.AgentCommand.FetchAttachment.artifact:type_name -> tether.v1.Artifact
+	109, // 154: tether.v1.UpdateManifest.PlatformsEntry.value:type_name -> tether.v1.UpdateAsset
+	155, // [155:155] is the sub-list for method output_type
+	155, // [155:155] is the sub-list for method input_type
+	155, // [155:155] is the sub-list for extension type_name
+	155, // [155:155] is the sub-list for extension extendee
+	0,   // [0:155] is the sub-list for field type_name
 }
 
 func init() { file_tether_v1_tether_proto_init() }
@@ -13255,7 +13351,7 @@ func file_tether_v1_tether_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_v1_tether_proto_rawDesc), len(file_tether_v1_tether_proto_rawDesc)),
-			NumEnums:      6,
+			NumEnums:      7,
 			NumMessages:   146,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -118,6 +118,10 @@ func (h *Hub) routes(mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("POST /api/v1/pair", h.pairHandler)
 	mux.HandleFunc("/mcp", h.serveMCP)
+	mux.HandleFunc("GET /llms.txt", h.authed(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, h.capabilityGuide(userOf(r)))
+	}))
 	mux.HandleFunc("POST /api/v1/artifacts", func(w http.ResponseWriter, r *http.Request) {
 		id, err := h.auth(r, true)
 		if err != nil {
@@ -194,9 +198,8 @@ func (h *Hub) routes(mux *http.ServeMux) {
 		}
 		return ackOf("", h.setPreferences(p))
 	}))
-	// Reading tailscale status takes a moment, so this runs outside the hub lock.
-	mux.HandleFunc("GET /api/v1/tailnet", h.authed(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, h.tailnet(r.Context()))
+	mux.HandleFunc("GET /api/v1/tailnet", h.api(func(r *http.Request) (proto.Message, *opError) {
+		return h.registry(userOf(r)), nil
 	}))
 	mux.HandleFunc("GET /api/v1/devices", h.api(func(r *http.Request) (proto.Message, *opError) {
 		return h.deviceList(userOf(r)), nil

@@ -18,7 +18,7 @@ A chat has one **active** session, where messages go, and any number of **linked
 
 A session is in at most one chat. Linking it to another moves it.
 
-The session the user talks to **leads** the chat. Its system prompt lists the machines online when the message is sent, and tells it to hand work that belongs elsewhere, or can run in parallel, to sessions on those machines (`start_session` with `chat`), follow them with `wait_for_session` or `read_session`, and tell the user in plain words what each did. A session it starts (role `started`) gets a **task** prompt instead: do the one task, don't start other sessions, end with a short report for the lead. The app shows these sessions as tasks inside the chat (see [app.md](app.md)). When a task finishes a turn, the hub adds a **task report** to the lead's timeline (`TaskReport` in render.proto: the task's title, machine and folder, session, whether it failed, and its last reply as parsed blocks, cut between blocks at about 6,000 characters of text), once per turn, so the chat shows the result without the lead having to read it. The app draws it as a card: an accent bar, "Task finished" or "Task failed", the title, the machine and folder, the reply with its lists, tables and code, folded to a fixed height with a fade when long (Show all), and Open, which goes to the task's own session. Older apps do not know the item and skip it.
+The session the user talks to **leads** the chat. Its system prompt lists the machines online when the message is sent, and tells it to hand work that belongs elsewhere, or can run in parallel, to sessions on those machines (`start_session` with `chat`), follow them with `wait_for_session` or `read_session`, and tell the user in plain words what each did. A session it starts (role `started`) gets a **task** prompt instead: do the one task, don't start other sessions, end with a short report for the lead. The app shows these sessions as tasks inside the chat (see [app.md](app.md)). When a task finishes a turn, the hub adds a **task report** to the lead's timeline (`TaskReport` in render.proto: the task's title, machine and folder, session, whether it failed, and its last reply as parsed blocks, cut between blocks at about 6,000 characters of text), once per turn, so the chat shows the result without the lead having to read it. The app draws it as a card: an accent bar, "Task finished" or "Task failed", the title, the machine and folder, the reply with its lists, tables and code, folded to a fixed height with a fade when long (Show all), and Open, which goes to the task's own session. Older apps do not know the item and skip it. When the task is not waiting on a usage limit, the hub also sends the lead the task's last reply, now if the lead is idle and after its turn if it is busy, so it carries on without polling.
 
 The hub tells sessions which chat they're in through Claude Code's `--append-system-prompt` (`StartRun.system_prompt`, and `SendInput.system_prompt` for a resume, since Claude Code doesn't keep it across `--resume`). It asks Claude to pass `chat` to `start_session`, so sessions it launches on other machines show up in the chat. Agents before 0.16 ignore the field, so the hub only sets it for newer ones.
 
@@ -27,6 +27,16 @@ The hub tells sessions which chat they're in through Claude Code's `--append-sys
 ## Titles
 
 A new chat is named from its first message: the first line or sentence, without markdown or "please / can you", cut at a word to 60 characters. The user can rename it (`title_by_user`); the title job then leaves it alone. Clearing the name hands it back to the job. A chat made from an existing session keeps the session's title.
+
+Names are unique among an owner's chats, ignoring case, until workspaces scope them. A name the user gives that is taken is refused (`name_taken`, 409); a derived one gets the first free ` (2)`, ` (3)`.
+
+Restarting, moving, rewinding or handing off never makes a chat: each adds a session to the same one and makes it active. The hub names those sessions after the chat. Until Claude names a session, an agent reports the start of its first prompt as its title, which for these sessions is a prompt the hub wrote ("This continues an earlier conversation…", "My message is long…"); the hub keeps its own title over such a one.
+
+## Merging chats
+
+`tetherctl chats merge` (`POST /api/v1/chats/merge`, admin only) repairs what older hubs left: an owner's chats with the same name in the same folder are folded into the oldest, and sessions titled with a hub-written prompt get their chat's title back (or, outside a chat, a title from the long message they were sent). Scratch chats are never folded. Folding moves the links, messages, notes, remote sync, notifications, project filing, limit waits and shares; the active session is a live one, else the one that moved last.
+
+Without `--apply` it only prints the plan. With it, the hub first copies its database to `<data dir>/backups/hub-<time>-pre-chat-merge.db`. A second run finds nothing to do.
 
 ## Targets
 
@@ -80,7 +90,7 @@ A task session that ends a turn on Claude's usage limit has not finished. When a
 2. keeps the wait in the hub's key-value store (`limit_waits`), so it survives a restart of the hub;
 3. checks every 30 seconds, and two minutes after the reset sends the task's session "carry on where you left off" through the normal send path, and rewrites the card as *carried on*. If the send fails it tries again for an hour.
 
-When the task then ends another turn it is reported as usual (or waits again). Only task sessions are covered; the lead session is not resumed for you.
+When the task then ends another turn it is reported as usual (or waits again). Only task sessions are covered by the limit wait; the lead is not resumed for you, though it is sent the task's reply once the task ends.
 
 ## Projects
 

@@ -314,6 +314,10 @@ func (h *Hub) pairHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	// A new device is the one time the registry wants a fresh tailscale read.
+	if ctx := h.runCtx.Load(); ctx != nil {
+		go h.readTailnet(*ctx)
+	}
 	writeJSON(w, http.StatusOK, res)
 }
 
