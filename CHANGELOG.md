@@ -2,6 +2,10 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 0.21.1
+
+- **Fix `smoke`.** A job's final state can arrive just before its last output lines; the `smoke` tool now briefly drains trailing logs before deciding, so a successful smoke isn't reported `not ok`. (Found by live verification on the deployed 0.21.0 hub.)
+
 ## 0.21.0
 
 Core-only release; OpenCode is the client, the Flutter app is discontinued. (milestone core 0.21: OpenCode + MCP)
