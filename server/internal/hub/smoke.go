@@ -3,6 +3,7 @@ package hub
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -37,20 +38,35 @@ func (h *Hub) mcpSmoke(caller identity, args map[string]any) (string, error) {
 
 	h.waitJobs(caller, []string{id}, "all", map[string]any{"timeout_seconds": timeoutSec, "tail": 200})
 
+	// A job's final state can arrive just before its last output lines; drain
+	// briefly so SMOKE_OK and trailing logs are not missed.
+	marker := smoke.OK + " " + nonce
+	deadline := time.Now().Add(3 * time.Second)
+	var state v1.JobState
+	var exit int32
+	var logs string
+	for {
+		h.mu.Lock()
+		state = v1.JobState_JOB_STATE_UNSPECIFIED
+		if final := h.jobs[id]; final != nil {
+			state = final.State
+			exit = final.ExitCode
+		}
+		var lines []string
+		if tail, err := h.jobTail(id, 200); err == nil {
+			lines = tail.Lines
+		}
+		logs = strings.Join(lines, "\n")
+		h.mu.Unlock()
+		if strings.Contains(logs, marker) || !jobFinished(state) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	state := v1.JobState_JOB_STATE_UNSPECIFIED
-	exit := int32(0)
-	if final := h.jobs[id]; final != nil {
-		state = final.State
-		exit = final.ExitCode
-	}
-	var lines []string
-	if tail, err := h.jobTail(id, 200); err == nil {
-		lines = tail.Lines
-	}
-	logs := strings.Join(lines, "\n")
-	ok := state == v1.JobState_JOB_STATE_EXITED && exit == 0 && strings.Contains(logs, smoke.OK+" "+nonce)
+	ok := state == v1.JobState_JOB_STATE_EXITED && exit == 0 && strings.Contains(logs, marker)
 
 	// stop a still-running job, then remove it from the hub; scratch is removed on the device.
 	if jobLive(state) {
