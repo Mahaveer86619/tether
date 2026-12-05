@@ -712,6 +712,10 @@ func pairCode(hubURL string) error {
 	fmt.Printf("code: %s (valid until %s)\nlink: %s\n", code.Code, time.UnixMilli(code.ExpiresMs).Format("15:04"), link)
 	fmt.Println("\nApp: on the setup screen, type the hub address and code (or scan the QR code from another app's Add a device).")
 	fmt.Println("Agent: tether-agent pair -hub " + hubURL + " -token-file <path> " + code.Code)
+	raw := "https://raw.githubusercontent.com/Mahaveer86619/tether/main/deploy"
+	fmt.Println("\nA new device, everything in one go (Claude Code, OpenCode, agent, MCP, sign-in):")
+	fmt.Printf("  Windows: irm %s/windows/bootstrap-device.ps1 -OutFile bootstrap.ps1; .\\bootstrap.ps1 -Hub %s -PairCode %s\n", raw, hubURL, code.Code)
+	fmt.Printf("  Linux:   curl -fsSL %s/linux/bootstrap-device.sh | bash -s -- --hub %s --code %s\n", raw, hubURL, code.Code)
 	return nil
 }
 
