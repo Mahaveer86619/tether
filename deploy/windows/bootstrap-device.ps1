@@ -4,16 +4,30 @@
 # -PairCode comes from `tetherctl pair` on any device that already has a hub token.
 # The Claude token comes from `claude setup-token` on a device where you are already logged in; it is asked for
 # here (hidden input) unless CLAUDE_CODE_OAUTH_TOKEN is already set. -SkipClaudeLogin leaves login to `claude /login`.
+# -EnableSsh turns on the OpenSSH server (one UAC prompt) so your other devices can manage this one over the tailnet.
 param(
     [Parameter(Mandatory)] [string] $Hub,
     [Parameter(Mandatory)] [string] $PairCode,
     [string] $Node = $env:COMPUTERNAME.ToLower(),
     [string] $Version = '',
-    [switch] $SkipClaudeLogin
+    [switch] $SkipClaudeLogin,
+    [switch] $EnableSsh
 )
 $ErrorActionPreference = 'Stop'
 $work = Join-Path $env:TEMP 'tether-bootstrap'
 New-Item -ItemType Directory -Force $work | Out-Null
+
+$tailscale = 'C:\Program Files\Tailscale\tailscale.exe'
+if (Test-Path $tailscale) {
+    & $tailscale status *> $null
+    if ($LASTEXITCODE -ne 0) { throw 'Tailscale is installed but not connected; sign in to Tailscale first.' }
+}
+
+if ($EnableSsh) {
+    Write-Host '== OpenSSH server'
+    $ssh = 'Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null; Set-Service sshd -StartupType Automatic; Start-Service sshd'
+    Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', $ssh
+}
 
 function Add-UserPath([string] $dir) {
     $current = [Environment]::GetEnvironmentVariable('Path', 'User')

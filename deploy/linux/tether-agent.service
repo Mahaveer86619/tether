@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 EnvironmentFile=%h/tether/tether.env
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/tether/bin/tether-agent -hub ${TETHER_HUB} -node ${TETHER_NODE}
+ExecStart=%h/tether/bin/tether-agent -hub ${TETHER_HUB} -node ${TETHER_NODE} $TETHER_AGENT_FLAGS
 Restart=always
 RestartSec=5
 # Only stop the agent itself: the tmux server it starts holds your Claude
