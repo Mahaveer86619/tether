@@ -25,6 +25,19 @@ A minimal check, then real work:
 4. `wait_for_session`, `read_session`, `send_message` — follow a session.
 5. `save_artifact` / `list_artifacts` / `read_artifact` — shared files; `list_sessions` + `attach_session` manage chat linkage; `list_sessions unlinked_only` finds orphan sessions.
 
+## A new device of yours
+
+`deploy/windows/bootstrap-device.ps1` sets up a new Windows device on your tailnet in one run: Claude Code (official installer), OpenCode (release zip), `tether-agent` from the latest core release (paired, starts at logon), and the Tether MCP registered in OpenCode with the device's own token. The agent registers the MCP with Claude Code itself.
+
+1. On a device that already has a hub token: `tetherctl pair` for a one-time code, and `claude setup-token` for a long-lived Claude token for your subscription.
+2. On the new device: `.\bootstrap-device.ps1 -Hub ws://<hub-tailnet-name>:7420/ws -PairCode <code> -Node <name>`, and paste the Claude token when asked (hidden input).
+
+Sign-in, and what it does and does not do:
+
+- **Claude Code** reads the token from the user environment variable `CLAUDE_CODE_OAUTH_TOKEN`. Any process running as that Windows user can read it; revoke it from your Claude account if the device is lost. `-SkipClaudeLogin` leaves it to `claude /login` instead.
+- **OpenCode** needs no sign-in for its free models. A paid provider is still `opencode auth login` on the device; provider keys are not copied between devices yet (#64).
+- Nothing is written to the repo; the pairing code expires and the device gets its own hub token.
+
 ## 3. Security posture
 
 Run your own fork of OpenCode against your own hub. Hub + per-device agents on **Tailscale**, nothing public. Keep secrets in the hub secret store and on the target device; never in model context, plugin source, MCP output, or committed files. Don't enable auto-approve; hub-level `trust-tailnet-logins` currently grants trusted logins the **owner's** identity (a follow-up would scope it down) — prefer per-device tokens for least privilege. Tool calls on a target device run as **that device's user**. See [security.md](../architecture/security.md).
