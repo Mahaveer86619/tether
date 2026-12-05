@@ -4,11 +4,19 @@ Status: plan. Tracked in [#80](https://github.com/Mahaveer86619/tether/issues/80
 
 ## Look
 
-A card dashboard, like a network or proxy client's status screen: one hero status card, stat tiles with small sparklines, a segmented control, toggle rows, and lists in rounded cards.
+The reference is [FlClash](https://github.com/concord-net/FlClash): the same design language, with Tether's own content, name and icon.
 
-- **Phone:** dark theme with a warm orange accent, a title bar with an edit or settings icon, cards in one scrolling column, and a bottom bar of four tabs.
-- **Tablet, foldable, desktop window:** light theme with a blue accent, a left navigation rail, and the same cards in a grid, with the wide-only cards added (marked *wide* below).
-- Both themes ship. Cards have large radii (20 to 24 dp); status shows as pills ("Running", "Owner", "Elevated"); numbers are large with small units; charts are soft lines with a faint fill.
+- **Material You:** dynamic color from the wallpaper on Android 12 and later, with a fixed seed color elsewhere (warm orange). Light and dark themes, following the system by default.
+- **Continuous corners** on cards, buttons and sheets, with large radii (20 to 24 dp). **Bottom sheets that snap** between heights for details and edits, instead of new pages wherever a sheet will do.
+- **A dashboard of cards** the user can reorder and hide (the edit icon in the title bar): one hero status card, stat tiles with soft sparklines, a segmented control, toggle rows, and list cards. Status shows as pills ("Running", "Owner", "Elevated"); numbers are large with small units.
+- **Adaptive layout:** a bottom bar on phones; a navigation rail on tablets and foldables; a sidebar with the dashboard as a grid on desktop windows, where the wide-only cards (marked *wide* below) appear.
+- **Platform touches:** a Quick Settings tile that pauses or resumes the phone agent, and a persistent notification with the kill switch.
+
+### Stack and license
+
+- **Flutter**, like FlClash, so one codebase gives this look on Android and on the desktop. Everything phone control needs runs natively in a Kotlin Android plugin: foreground service, Android's installer, folder access, Shizuku, keystore.
+- **FlClash is GPL-3.0.** We write our own widgets and theme to the same design language; that keeps Tether free to choose its license. Copying FlClash code or assets would make the app GPL-3.0. That is fine only if decided on purpose; Tether has no license file today.
+- Do not run `dart format` on the app (the repo's rule for Dart code carries over).
 
 ## Navigation
 
@@ -43,7 +51,19 @@ Bottom bar (rail when wide): **Dashboard · Devices · Sharing · Activity**. **
 
 ## Building blocks
 
-Shared components in `:core:ui`, built once: `StatusHeroCard`, `StatTile` (value, unit, sparkline), `SegmentedControl`, `ToggleRow`, `ListCard`, `DataTable`, `Pill`, `SectionCard`. One feature module per page: `:feature:dashboard`, `:feature:devices`, `:feature:sharing`, `:feature:activity`, `:feature:tools`, `:feature:settings`, `:feature:connect`. Module list and rules: [#80](https://github.com/Mahaveer86619/tether/issues/80).
+A Dart pub workspace under `mobile/`, one package per concern; a package only depends on the ones listed before it:
+
+| Package | Owns |
+|---|---|
+| `packages/core_model` | Dart types generated from `proto/` with buf (not committed; generated in the build) |
+| `packages/core_hub` | hub REST and WebSocket client, retry and backoff, offline cache |
+| `packages/core_tailnet` | Tailscale state: VPN up, own login; the tailnet-only rule |
+| `packages/core_ui` | the design system: theme and tokens (dynamic color, seed, radii, continuous corners), `StatusHeroCard`, `StatTile` (value, unit, sparkline), `SegmentedControl`, `ToggleRow`, `ListCard`, `DataTable`, `Pill`, `SnapSheet`, the adaptive scaffold (bottom bar, rail, sidebar) |
+| `plugins/tether_agent` | Flutter plugin with a Kotlin Android side: foreground service that connects to the hub as node kind `phone`, files, apps (installer or Shizuku), elevated mode, Quick Settings tile |
+| `packages/feature_connect`, `feature_dashboard`, `feature_devices`, `feature_sharing`, `feature_activity`, `feature_tools`, `feature_settings` | one page each, with its own view model and tests |
+| `apps/tether` | entry point, routing, dependency wiring |
+
+Phone control rules and the hub side: [#80](https://github.com/Mahaveer86619/tether/issues/80).
 
 ## What the dashboard needs from the hub
 
