@@ -25,8 +25,13 @@ Remove-Item (Join-Path $dir 'run-agent.ps1') -ErrorAction SilentlyContinue
 
 $tokenFile = Join-Path $dir 'token'
 if ($PairCode) {
-    & $exe pair -hub $Hub -node $Node -token-file $tokenFile -fingerprint $Fingerprint $PairCode
+    # Built as a list: PowerShell drops an empty string argument, and the code would land in -fingerprint.
+    $pairArgs = @('pair', '-hub', $Hub, '-node', $Node, '-token-file', $tokenFile)
+    if ($Fingerprint) { $pairArgs += @('-fingerprint', $Fingerprint) }
+    $pairArgs += $PairCode
+    & $exe @pairArgs
     if ($LASTEXITCODE -ne 0) { throw 'Pairing failed' }
+    if (-not (Test-Path $tokenFile)) { throw "pairing wrote no token to $tokenFile" }
 }
 elseif (-not (Test-Path $tokenFile)) {
     $token = Read-Host 'Hub token (TETHER_TOKEN from the hub machine)'
