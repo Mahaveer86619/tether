@@ -227,7 +227,27 @@ func (h *Hub) waitJobs(caller identity, ids []string, mode string, args map[stri
 		}
 		done := mode == "any" && waiting < len(found) || mode == "all" && waiting == 0
 		remain := time.Until(deadline)
-		if done || remain <= 0 {
+		if done {
+			if stable := h.jobLogsSettled(found, tail); !stable && remain > 0 {
+				ch := h.jobCh
+				if ch == nil {
+					h.jobCh = make(chan struct{})
+					ch = h.jobCh
+				}
+				h.mu.Unlock()
+				timer := time.NewTimer(min(remain, 100*time.Millisecond))
+				select {
+				case <-ch:
+				case <-timer.C:
+				}
+				timer.Stop()
+				continue
+			}
+			text := h.jobWaitText(found, tail, done, timeout)
+			h.mu.Unlock()
+			return text, nil
+		}
+		if remain <= 0 {
 			text := h.jobWaitText(found, tail, done, timeout)
 			h.mu.Unlock()
 			return text, nil
@@ -263,6 +283,31 @@ func (h *Hub) jobWaitText(jobs []*v1.Job, tail int, done bool, timeout time.Dura
 	return b.String()
 }
 
+// jobLogsSettled gives a finished job's last log lines a moment to arrive.
+// The final state and the final output are sent as separate messages.
+func (h *Hub) jobLogsSettled(jobs []*v1.Job, tail int) bool {
+	settled := true
+	for _, j := range jobs {
+		if !jobFinished(j.State) {
+			continue
+		}
+		n := len(h.jobLogs[j.Id])
+		if n != h.jobSeen[j.Id] {
+			h.jobSeen[j.Id] = n
+			h.jobSeenAt[j.Id] = time.Now()
+			settled = false
+			continue
+		}
+		if h.jobSeenAt[j.Id].IsZero() {
+			h.jobSeenAt[j.Id] = time.Now()
+		}
+		if time.Since(h.jobSeenAt[j.Id]) < 150*time.Millisecond {
+			settled = false
+		}
+	}
+	return settled
+}
+
 // jobLines describes one job and the last of its output. Caller holds h.mu.
 func (h *Hub) jobLines(j *v1.Job, tail int) string {
 	var b strings.Builder
@@ -275,7 +320,10 @@ func (h *Hub) jobLines(j *v1.Job, tail int) string {
 		fmt.Fprintf(&b, ", started %s", time.UnixMilli(j.StartedMs).Format(time.RFC3339))
 	}
 	if j.EndedMs > 0 {
-		fmt.Fprintf(&b, ", ended %s (ended_ms %d), exit code %d", time.UnixMilli(j.EndedMs).Format(time.RFC3339), j.EndedMs, j.ExitCode)
+		fmt.Fprintf(&b, ", ended %s (ended_ms %d)", time.UnixMilli(j.EndedMs).Format(time.RFC3339), j.EndedMs)
+		if j.ExitCode >= 0 {
+			fmt.Fprintf(&b, ", exit code %d", j.ExitCode)
+		}
 	}
 	b.WriteString("\n")
 	if j.Error != "" {

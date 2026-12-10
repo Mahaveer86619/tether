@@ -406,3 +406,21 @@ func TestJobStatusCarriesEndedMsAndAShortLogTail(t *testing.T) {
 		t.Fatalf("job_status should carry the log tail: %v", status[0])
 	}
 }
+func TestWaitForAJobDrainsTrailingLogs(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	desk := newFakeJobNode(t, h, srv.URL, "desk", nil)
+	j := startWaitJob(t, h, srv, desk)
+
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		desk.report(&v1.Job{Id: j.Id, State: v1.JobState_JOB_STATE_EXITED, ExitCode: 0, EndedMs: time.Now().UnixMilli()})
+		time.Sleep(100 * time.Millisecond)
+		_ = desk.conn.WriteNow(desk.ctx, &v1.Frame{Body: &v1.Frame_JobLog{JobLog: &v1.JobLog{Job: j.Id, Lines: []string{"last line"}}}})
+	}()
+
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait_for_job","arguments":{"id":"`+j.Id+`","timeout_seconds":10}}}`)
+	text := toolText(t, m)
+	if !strings.Contains(text, "exit code 0") || !strings.Contains(text, "last line") {
+		t.Fatalf("wait_for_job missed trailing log: %q", text)
+	}
+}

@@ -273,8 +273,47 @@ func TestAJobInAMissingFolderFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if j.State != v1.JobState_JOB_STATE_FAILED || !strings.Contains(j.Error, "does not exist") {
+	if j.State != v1.JobState_JOB_STATE_FAILED || !strings.Contains(j.Error, "does not exist") || !strings.Contains(j.Error, "did not start") {
 		t.Fatalf("got %v %q", j.State, j.Error)
+	}
+	if j.ExitCode != -1 || j.EndedMs == 0 {
+		t.Fatalf("start failure should have no real exit code: exit=%d ended=%d", j.ExitCode, j.EndedMs)
+	}
+}
+
+func TestAJobExpandsHomeAndEnvInItsFolder(t *testing.T) {
+	home := t.TempDir()
+	work := filepath.Join(home, "work")
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("TETHER_JOB_DIR", work)
+	s, _ := newSupervisor(t, t.TempDir())
+
+	j, err := s.Start("e", &v1.JobSpec{Cwd: "$TETHER_JOB_DIR", Command: "echo hi"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.State == v1.JobState_JOB_STATE_FAILED && strings.Contains(j.Error, "does not exist") {
+		t.Fatalf("env dir was not expanded: %q", j.Error)
+	}
+
+	j2, err := s.Start("h", &v1.JobSpec{Cwd: "~", Command: "echo hi"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j2.State == v1.JobState_JOB_STATE_FAILED && strings.Contains(j2.Error, "does not exist") {
+		t.Fatalf("~ was not expanded: %q", j2.Error)
+	}
+
+	j3, err := s.Start("p", &v1.JobSpec{Cwd: filepath.Join("~", "work"), Command: "echo hi"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j3.State == v1.JobState_JOB_STATE_FAILED && strings.Contains(j3.Error, "does not exist") {
+		t.Fatalf("~/work was not expanded: %q", j3.Error)
 	}
 }
 
