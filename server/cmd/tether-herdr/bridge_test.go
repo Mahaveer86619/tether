@@ -213,6 +213,23 @@ func TestObserveReportsModelChoiceAndTokens(t *testing.T) {
 	}
 }
 
+// The hub's /api/v1/state is protojson, which writes a 64-bit count as a
+// string; its MCP tools write the same count as a number.
+func TestStateReadsTokenCountsAsStringsAndNumbers(t *testing.T) {
+	for _, body := range []string{
+		`{"tokenStatus":{"providers":[{"provider":"opencode","enabled":true,"remainingTokens":"2000000"}]}}`,
+		`{"tokenStatus":{"providers":[{"provider":"opencode","enabled":true,"remainingTokens":2000000}]}}`,
+	} {
+		var w welcomeState
+		if err := json.Unmarshal([]byte(body), &w); err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		if got := w.TokenStatus.quotaSummary(); got != "remaining 2M" {
+			t.Fatalf("%s: quotaSummary = %q", body, got)
+		}
+	}
+}
+
 func TestSessionIDsForChat(t *testing.T) {
 	w := welcomeState{Chats: []chatState{{
 		ID: "chat-1", ActiveSession: "s1", Sessions: []chatLink{{Session: "s1"}, {Session: "s2"}, {Session: ""}},
