@@ -48,6 +48,7 @@ commands:
   stop <session>                              end a tmux or headless session
   rebuild <session>                           re-render a session's timeline from its transcript
   pair                                        print a one-time code to pair an app or agent
+  invite <name>                               print a one-time code for someone else: their own user
   devices                                     list paired devices
   revoke <device id>                          revoke a paired device
   smoke <node> [-cwd DIR] [-timeout S]      run a short harmless scratch job on a device, print state and logs, clean up
@@ -109,6 +110,8 @@ func main() {
 		err = c.rebuild(*hubURL, args)
 	case "pair":
 		err = pairCode(*hubURL)
+	case "invite":
+		err = invite(*hubURL, args)
 	case "devices":
 		err = devices(*hubURL)
 	case "revoke":
@@ -710,13 +713,42 @@ func pairCode(hubURL string) error {
 		link += "&fp=" + code.CertFingerprint
 	}
 	fmt.Printf("code: %s (valid until %s)\nlink: %s\n", code.Code, time.UnixMilli(code.ExpiresMs).Format("15:04"), link)
-	fmt.Println("\nApp: on the setup screen, type the hub address and code (or scan the QR code from another app's Add a device).")
 	fmt.Println("Agent: tether-agent pair -hub " + hubURL + " -token-file <path> " + code.Code)
-	raw := "https://raw.githubusercontent.com/Mahaveer86619/tether/main/deploy"
-	fmt.Println("\nA new device, everything in one go (Claude Code, OpenCode, agent, MCP, sign-in):")
-	fmt.Printf("  Windows: irm %s/windows/bootstrap-device.ps1 -OutFile bootstrap.ps1; .\\bootstrap.ps1 -Hub %s -PairCode %s\n", raw, hubURL, code.Code)
-	fmt.Printf("  Linux:   curl -fsSL %s/linux/bootstrap-device.sh | bash -s -- --hub %s --code %s\n", raw, hubURL, code.Code)
+	setupCommands(hubURL, code.Code, "")
 	return nil
+}
+
+// invite prints a one-time code for someone else: it makes them their own
+// user on the hub, with none of your devices or chats.
+func invite(hubURL string, args []string) error {
+	name := ""
+	if len(args) > 0 {
+		name = strings.Join(args, " ")
+	}
+	if strings.TrimSpace(name) == "" {
+		return errors.New("usage: tetherctl invite <the name of the person joining>")
+	}
+	code := &v1.PairingCode{}
+	if err := rest(hubURL, "POST", "/invites", code); err != nil {
+		return err
+	}
+	fmt.Printf("invite for %s: %s (valid until %s)\n", name, code.Code, time.UnixMilli(code.ExpiresMs).Format("15:04 on Jan 2"))
+	setupCommands(hubURL, code.Code, name)
+	return nil
+}
+
+// setupCommands prints what the new device runs: one line per OS. With a
+// person's name the code is an invite, and the device joins as a new user.
+func setupCommands(hubURL, code, person string) {
+	raw := "https://raw.githubusercontent.com/Mahaveer86619/tether/main/deploy"
+	win, nix := "", ""
+	if person != "" {
+		win = fmt.Sprintf(" -Name %q", person)
+		nix = fmt.Sprintf(" --name %q", person)
+	}
+	fmt.Println("\nOn the new device (Tailscale, OpenSSH, Claude Code, OpenCode, the agent and the MCP, in one run):")
+	fmt.Printf("  Windows: irm %s/windows/bootstrap-device.ps1 -OutFile \"$env:TEMP\\tether-setup.ps1\"; & \"$env:TEMP\\tether-setup.ps1\" -Hub %s -Code %s%s\n", raw, hubURL, code, win)
+	fmt.Printf("  Linux:   curl -fsSL %s/linux/bootstrap-device.sh | bash -s -- --hub %s --code %s%s\n", raw, hubURL, code, nix)
 }
 
 func devices(hubURL string) error {
