@@ -27,21 +27,23 @@ A minimal check, then real work:
 
 ## A new device of yours
 
-One script per OS sets up a new device on your tailnet in one run: Claude Code (official installer), OpenCode (official installer or release zip), `tether-agent` from the latest core release (paired; starts at logon on Windows, a systemd user service on Linux), and the Tether MCP registered in OpenCode with the device's own token. The agent registers the MCP with Claude Code itself.
+One script per OS takes a device from nothing to a Tether node in one run: **Tailscale** (installed and signed in), **OpenSSH** client and server (reachable over the tailnet only), **Claude Code**, **OpenCode**, **`tetherctl`**, and **`tether-agent`** from the latest core release, paired and starting at logon (Windows) or as a systemd user service (Linux). The Tether MCP is registered in OpenCode with the device's own token; the agent registers it with Claude Code itself.
 
 | OS | Script | Notes |
 |---|---|---|
-| Windows | `deploy/windows/bootstrap-device.ps1` | `-EnableSsh` also turns on the OpenSSH server (one UAC prompt) so your other devices can manage this one |
-| Linux (x86_64) | `deploy/linux/bootstrap-device.sh` | Claude token also goes into `~/tether/tether.env`, so the agent's sessions are signed in |
-| macOS | `deploy/linux/bootstrap-device.sh` | Claude Code and OpenCode only; there is no macOS agent build yet |
+| Windows | `deploy/windows/bootstrap-device.ps1` | Asks for admin once itself, for Tailscale, OpenSSH and the tailnet sign-in; the rest runs as you, so Claude Code, OpenCode and the agent land in your profile |
+| Linux (x86_64) | `deploy/linux/bootstrap-device.sh` | One `sudo` prompt for the same parts; the Claude token also goes into `~/tether/tether.env`, so the agent's sessions are signed in |
+| macOS | `deploy/linux/bootstrap-device.sh` | Claude Code and OpenCode only; Tailscale is installed by hand and there is no macOS agent build yet |
 
-1. Sign in to Tailscale on the new device.
-2. On a device that already has a hub token, run `tetherctl pair`. It prints a one-time code and the exact command for the new device. Also run `claude setup-token` there for a long-lived Claude token for your subscription.
-3. On the new device, paste the printed command and then the Claude token when asked (hidden input):
-   - Windows: `irm <raw>/deploy/windows/bootstrap-device.ps1 -OutFile bootstrap.ps1; .\bootstrap.ps1 -Hub <hub> -PairCode <code> [-EnableSsh]`
+1. On a device that already has a hub token, run `tetherctl pair` (your own next device) or `tetherctl invite "<name>"` (someone else: their own user, with none of your devices or chats). Each prints the one-time code and the exact command for the new device. Also run `claude setup-token` there for a long-lived Claude token for your subscription.
+2. On the new device, paste the printed command, approve the admin prompt once, and type the Claude token when asked (hidden input):
+   - Windows: `irm <raw>/deploy/windows/bootstrap-device.ps1 -OutFile "$env:TEMP\tether-setup.ps1"; & "$env:TEMP\tether-setup.ps1" -Hub <hub> -Code <code>`
    - Linux: `curl -fsSL <raw>/deploy/linux/bootstrap-device.sh | bash -s -- --hub <hub> --code <code>`
+3. An invite adds `-Name "Person"` (Windows) or `--name "Person"` (Linux): the hub takes an invite for a client only, so the script trades it for that person's own token first and then pairs the agent under their new user.
 
-Running a script again is safe: tools already installed are kept and a new code re-pairs the agent.
+Useful switches: `--no-ssh` / `-NoSsh` (leave OpenSSH alone), `--no-opencode` / `-NoOpenCode`, `--tailscale-auth-key` / `-TailscaleAuthKey` (no browser login), `--ssh-authorized-key` / `-SshAuthorizedKey` (let another device in straight away), `--version` / `-Version` to pin a core release.
+
+What the admin part does, and nothing more: installs Tailscale and runs `tailscale up`; installs the OpenSSH client and server, starts `sshd` at boot, makes PowerShell the shell a remote session gets, and opens port 22 **to the tailnet range only** (`100.64.0.0/10`), leaving the local network shut. Running a script again is safe: what is installed stays and a new code pairs the agent again.
 
 Sign-in, and what it does and does not do:
 
