@@ -249,7 +249,8 @@ if ($Name) {
 
 Step 'tether-agent'
 # Claude must be on PATH here: the agent registers the hub's MCP with it on start.
-& $installer -Binary $agentExe -Hub $Hub -Node $Node -PairCode $nodeCode -Fingerprint $Fingerprint
+if ($Fingerprint) { & $installer -Binary $agentExe -Hub $Hub -Node $Node -PairCode $nodeCode -Fingerprint $Fingerprint }
+else { & $installer -Binary $agentExe -Hub $Hub -Node $Node -PairCode $nodeCode }
 
 $nodeToken = (Get-Content (Join-Path $tetherDir 'token') -Raw).Trim()
 $cliToken = if ($userToken) { $userToken } else { $nodeToken }
