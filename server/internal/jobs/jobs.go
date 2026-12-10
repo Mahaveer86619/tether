@@ -230,12 +230,16 @@ func (s *Supervisor) launch(j *job) {
 	info.StartedMs, info.EndedMs, info.ExitCode, info.Pid, info.Error = now.UnixMilli(), 0, 0, 0, ""
 	info.UpdatedMs = now.UnixMilli()
 	fail := func(err error) {
-		info.State, info.Error, info.EndedMs = v1.JobState_JOB_STATE_FAILED, err.Error(), now.UnixMilli()
+		info.State, info.Error, info.EndedMs, info.ExitCode = v1.JobState_JOB_STATE_FAILED, "did not start: "+err.Error(), now.UnixMilli(), -1
 		s.save(j)
 	}
-	if st, err := os.Stat(spec.Cwd); spec.Cwd == "" || err != nil || !st.IsDir() {
-		fail(fmt.Errorf("the folder %q does not exist on this device", spec.Cwd))
+	dir := expandPath(spec.Cwd)
+	if st, err := os.Stat(dir); spec.Cwd == "" || err != nil || !st.IsDir() {
+		fail(fmt.Errorf("the folder %q does not exist on this device", dir))
 		return
+	}
+	if spec.Cwd != dir {
+		spec.Cwd = dir
 	}
 	if err := os.MkdirAll(s.jobDir(info.Id), 0o700); err != nil {
 		fail(err)

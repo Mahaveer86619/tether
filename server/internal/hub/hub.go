@@ -153,10 +153,12 @@ type Hub struct {
 	chats  map[string]*v1.Chat
 	chatOf map[string]string // session -> the chat it's in
 
-	jobs     map[string]*v1.Job
-	jobLogs  map[string][]string // job -> the newest lines of its output
-	jobNodes map[string]bool     // nodes whose agent runs jobs, see jobs.go
-	jobCh    chan struct{}       // closed and replaced when a job changes, for wait_for_job
+	jobs      map[string]*v1.Job
+	jobLogs   map[string][]string // job -> the newest lines of its output
+	jobSeen   map[string]int      // job -> log line count last seen by a wait drain
+	jobSeenAt map[string]time.Time
+	jobNodes  map[string]bool     // nodes whose agent runs jobs, see jobs.go
+	jobCh     chan struct{}       // closed and replaced when a job changes, for wait_for_job
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it
@@ -202,6 +204,8 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		agentUpdates: map[string]agentUpdate{},
 		jobs:         map[string]*v1.Job{},
 		jobLogs:      map[string][]string{},
+		jobSeen:      map[string]int{},
+		jobSeenAt:    map[string]time.Time{},
 		jobNodes:     map[string]bool{},
 		jobCh:        make(chan struct{}),
 		seenSaved:    map[string]int64{},

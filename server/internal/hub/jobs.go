@@ -319,6 +319,8 @@ func (h *Hub) forgetJob(id string) *opError {
 	}
 	delete(h.jobs, id)
 	delete(h.jobLogs, id)
+	delete(h.jobSeen, id)
+	delete(h.jobSeenAt, id)
 	if err := h.store.DeleteJob(id); err != nil {
 		h.log.Error("delete job", "job", id, "err", err)
 	}
@@ -397,6 +399,7 @@ func (h *Hub) noteJobLog(node string, l *v1.JobLog) {
 		lines = slices.Clone(lines[over:])
 	}
 	h.jobLogs[l.Job] = lines
+	h.wakeJobs()
 }
 
 // putJob stores a job and tells every app. Caller holds h.mu.
