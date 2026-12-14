@@ -1,5 +1,28 @@
 package main
 
+import (
+	"strconv"
+	"strings"
+)
+
+// tokenCount is a 64-bit count from the hub. protojson writes a 64-bit field
+// as a string, while the MCP tools write it as a number; both are read here.
+type tokenCount int64
+
+func (c *tokenCount) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(string(b), `"`)
+	if s == "" || s == "null" {
+		*c = 0
+		return nil
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return err
+	}
+	*c = tokenCount(n)
+	return nil
+}
+
 type welcomeState struct {
 	Sessions    []sessionState `json:"sessions"`
 	Chats       []chatState    `json:"chats"`
@@ -39,8 +62,8 @@ type providerBudget struct {
 	Model           string `json:"model"`
 	Rank            int32  `json:"rank"`
 	Enabled         bool   `json:"enabled"`
-	QuotaState      string `json:"quotaState"`
-	RemainingTokens int64  `json:"remainingTokens"`
+	QuotaState      string     `json:"quotaState"`
+	RemainingTokens tokenCount `json:"remainingTokens"`
 }
 
 func (w welcomeState) sessionIDsFor(chatID string) []string {
@@ -69,7 +92,7 @@ func (t tokenStatus) quotaSummary() string {
 		if !p.Enabled {
 			continue
 		}
-		remaining += p.RemainingTokens
+		remaining += int64(p.RemainingTokens)
 		if p.QuotaState == "exhausted" || p.QuotaState == "unavailable" {
 			name := p.Provider
 			if p.Model != "" {
