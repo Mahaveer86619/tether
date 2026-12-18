@@ -2,6 +2,19 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.0.0
+
+The first release of core as the product. Tether reaches and runs work on any of your devices, from any agent harness, over your own Tailscale network: **devices** and their live state, **jobs** and **Claude Code sessions** on any of them, **token routing with budgets and automatic fallback**, and **one MCP surface** every client talks to — Herdr through `tether-herdr`, Claude Code, OpenCode, `tetherctl`. No app, nothing public, one hub you own.
+
+Everything in 0.21.x, and since then:
+
+- **A whole device in one run.** `deploy/windows/bootstrap-device.ps1` and `deploy/linux/bootstrap-device.sh` take a machine from nothing to a Tether node: Tailscale, the OpenSSH client and server, Claude Code, OpenCode, `tetherctl` and the paired agent. Windows asks for admin once, by itself, and does the rest as you, so the tools land in your profile. Port 22 opens to the tailnet range only. `tetherctl pair` and the new `tetherctl invite <name>` print the exact one-liner; an invite joins the device as its own new user. (#64, in part)
+- **Pairing no longer fails silently.** An empty `-fingerprint` made PowerShell swallow the pairing code, so a device installed an agent with no token and died on start. The arguments are built as a list and pairing fails loudly when no token is written.
+- **Jobs keep their last words.** `wait_for_job` and `wait_for_jobs` settle before answering, so a finished job's trailing output is never cut off; a job's folder expands `~`, `$VAR` and `%VAR%`; a job that never started reports `did not start` instead of exit code 0. (#84)
+- **The Herdr bridge mirrors state again.** `GET /api/v1/state` is protojson, which writes a 64-bit count as a string; the bridge read it as a number and failed on every poll, so no pane ever got an agent state. It now reads both forms. Verified live: 37 tools forwarded, real tool calls, clean polling.
+
+Known and deliberate, tracked for 1.1: `start_session` starts Claude Code only (#71, #79); a trusted tailnet login still acts as the owner (#82); no home device (#83); no phone app (#80); workspaces, sync and the second brain are not in core yet (#61, #62, #65).
+
 ## 0.21.1
 
 - **Fix `smoke`.** A job's final state can arrive just before its last output lines; the `smoke` tool now briefly drains trailing logs before deciding, so a successful smoke isn't reported `not ok`. (Found by live verification on the deployed 0.21.0 hub.)

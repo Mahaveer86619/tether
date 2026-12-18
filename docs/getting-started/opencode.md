@@ -57,4 +57,4 @@ Run your own fork of OpenCode against your own hub. Hub + per-device agents on *
 
 ## Status
 
-Core 0.20.0 is deployed today; the MCP/guide/job features here (#57, #58, #59, #73, #74, `wait_for_job`, `attach_session`, `smoke`, `list_profiles`, `pick_model`, #76 caps) are in source pending the core 0.21.0 release. `start_session` is Claude-Code-only; an OpenCode worker is a job today (#71 deferred). No Flutter app.
+Everything on this page ships in **core 1.0.0**: the MCP surface and capability guide, waits, `smoke`, the device registry, chats and delegation, budgets and routing, and the one-run device setup. `start_session` starts Claude Code only; an OpenCode worker is a job today ([#71](https://github.com/Mahaveer86619/tether/issues/71), [#79](https://github.com/Mahaveer86619/tether/issues/79) are 1.1). A trusted tailnet login still acts as the owner ([#82](https://github.com/Mahaveer86619/tether/issues/82)). No Flutter app.
