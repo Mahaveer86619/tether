@@ -52,7 +52,7 @@ The chat object and its routes, chat targets, chat sharing, the per-chat remote 
 
 Found, now tracked:
 
-- The deployed hub (0.20.0) has 23 MCP tools; `list_profiles`, `pick_model` and `token_status` exist only in source. Needs the release (#69).
+- ~~The deployed hub (0.20.0) has 23 MCP tools; `list_profiles`, `pick_model` and `token_status` exist only in source. Needs the release (#69).~~ Shipped: core 1.0.0 serves 37 tools, those three among them.
 - `start_session` and `list_sessions` are Claude Code only; an OpenCode worker is only possible as a job, with no budget or usage attached (#71).
 - Jobs cannot be waited on, so a delegating model polls in a burst (#73).
 - The capability text a model sees is short and Claude-specific (#74).

@@ -1,6 +1,6 @@
 # Hub-central v1
 
-Status: plan, core only. Refines [core-first-v1.md](core-first-v1.md) and finishes [shared-workspace.md](shared-workspace.md). Work is tracked in the GitHub milestone [core 0.21: OpenCode + MCP](https://github.com/Mahaveer86619/tether/milestone/3). The issues of the earlier milestone (#43, #49 to #56) were closed as superseded on 2026-12-02.
+Status: **shipped in core 1.0.0**, except the rows below marked otherwise, which moved to 1.1. Core only. Refines [core-first-v1.md](core-first-v1.md) and finishes [shared-workspace.md](shared-workspace.md). Work was tracked in the GitHub milestone [core 0.21: OpenCode + MCP](https://github.com/Mahaveer86619/tether/milestone/3). The issues of the earlier milestone (#43, #49 to #56) were closed as superseded on 2026-12-02.
 
 ## Direction (2026-12-02): OpenCode is the client
 

@@ -7,16 +7,16 @@
 | core | `core-vX.Y.Z` | `VERSION` | hub, agents, `tetherctl`, the optional Herdr bridge, MCP/protocol surface; built and deployed without an app |
 | app | `app-vX.Y.Z` | `app/pubspec.yaml` + `app/lib/core/version.dart` | **Discontinued app track.** The Flutter app is no longer released; this track is kept in CI but does not run on core releases. Core never builds or ships app artifacts. |
 
-No `1.0` tag is cut until core token routing, budgets and automatic fallback are complete. The Herdr harness itself stays external; only the small `tether-herdr` bridge ships with core.
+`core-v1.0.0` is the first release of core as the product. What it covers: the devices you own and their live state, jobs and Claude Code sessions on any of them, token routing with budgets and automatic fallback, and one MCP surface every harness talks to — Herdr through `tether-herdr`, Claude Code, OpenCode, `tetherctl`. What it deliberately leaves out, and what 1.1 is for: OpenCode-native sessions ([#71](https://github.com/Mahaveer86619/tether/issues/71), [#79](https://github.com/Mahaveer86619/tether/issues/79)), per-login least-privilege identity ([#82](https://github.com/Mahaveer86619/tether/issues/82)), a home device ([#83](https://github.com/Mahaveer86619/tether/issues/83)), the phone app ([#80](https://github.com/Mahaveer86619/tether/issues/80)), workspaces and sync, and the second brain. The Herdr harness itself stays external; only the small `tether-herdr` bridge ships with core.
 
 ## Versions and compatibility
 
 Each track has its own version number; they may differ. Bump only the files for the track you are releasing:
 
 ```sh
-tools/release/version.sh set core 0.21.0   # writes VERSION
+tools/release/version.sh set core 1.0.0    # writes VERSION
 tools/release/version.sh set app 0.21.0    # writes pubspec.yaml and version.dart, sets the Android versionCode
-tools/release/version.sh check core-v0.21.0
+tools/release/version.sh check core-v1.0.0
 tools/release/version.sh check app-v0.21.0
 tools/release/version.sh code              # the app's Android versionCode
 ```
