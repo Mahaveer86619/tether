@@ -200,7 +200,7 @@ func (h *Hub) createChat(who identity, cc *v1.CreateChat, from string) (*v1.Chat
 	return proto.Clone(c).(*v1.Chat), nil
 }
 
-// updateChat renames or archives a chat. An empty title hands naming back
+// updateChat renames or archives a chat, or sets its notify flag. An empty title hands naming back
 // to the title job. Caller holds h.mu.
 func (h *Hub) updateChat(id string, u *v1.UpdateChat) (*v1.Chat, *opError) {
 	c := h.chats[id]
@@ -217,6 +217,10 @@ func (h *Hub) updateChat(id string, u *v1.UpdateChat) (*v1.Chat, *opError) {
 	}
 	if u.Archived != nil {
 		c.Archived = *u.Archived
+	}
+	if u.Notify != nil {
+		on := *u.Notify
+		c.Notify = &on
 	}
 	c.UpdatedMs = max(c.UpdatedMs, time.Now().UnixMilli())
 	if u.Title != nil && !c.TitleByUser {

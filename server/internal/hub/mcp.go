@@ -304,6 +304,16 @@ func init() {
 			call:    (*Hub).mcpSetChatTarget,
 		},
 		{
+			Name:        "set_chat_notify",
+			Description: "Change whether a Tether chat's notifications are on or off. Only chats with notifications on tell the user when a turn finishes; approvals and questions always do.",
+			InputSchema: schema([]string{"chat", "on"}, map[string]string{
+				"chat": "string: the chat id",
+				"on":   "boolean: true to notify when the chat finishes a turn",
+			}),
+			Example: `{"chat":"c1","on":true}`,
+			call:    (*Hub).mcpSetChatNotify,
+		},
+		{
 			Name:        "send_message",
 			Description: "Send a message to an existing session, as the user would.",
 			InputSchema: schema([]string{"session", "text"}, map[string]string{
@@ -928,6 +938,26 @@ func (h *Hub) mcpSetChatTarget(caller identity, args map[string]any) (string, er
 		return "Done: the chat continues in session " + c.ActiveSession + " on " + t.Node + " in " + t.Cwd + ". Stop here; that session takes over.", nil
 	}
 	return "Recorded. Carry on here.", nil
+}
+
+func (h *Hub) mcpSetChatNotify(caller identity, args map[string]any) (string, error) {
+	on, ok := args["on"].(bool)
+	if !ok {
+		return "", fmt.Errorf("on must be true or false")
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	chat := str(args, "chat")
+	if !h.can(caller, actManage, objChat, chat) {
+		return "", fmt.Errorf("unknown chat %s", chat)
+	}
+	if _, err := h.updateChat(chat, &v1.UpdateChat{Notify: &on}); err != nil {
+		return "", opErr(err)
+	}
+	if on {
+		return "Notifications are on for this chat.", nil
+	}
+	return "Notifications are off for this chat.", nil
 }
 
 func (h *Hub) mcpSendMessage(caller identity, args map[string]any) (string, error) {

@@ -34,6 +34,7 @@ commands:
   chat [-node N] [-cwd DIR] [-profile P] [-mode M] [-model M] [-capability C] [-title T] <prompt>
                                               start a chat at the hub, no app needed
   chat-send <chat> <message>                  continue a chat through the hub
+  chat-notify <chat> on|off                   turn a chat's finished-turn notifications on or off
   chat-watch <chat>                           follow a chat's active session
   profiles                                    list core agent profiles
   models                                      list core model ranking, budgets and quota states
@@ -78,6 +79,8 @@ func main() {
 		err = c.startChat(args, *hubURL)
 	case "chat-send":
 		err = c.chatSend(args, *hubURL)
+	case "chat-notify":
+		err = c.chatNotify(args)
 	case "chat-watch":
 		err = c.chatWatch(args)
 	case "profiles":
@@ -452,7 +455,11 @@ func (c *ctl) chats(args []string) error {
 				where += ":" + ch.Target.Cwd
 			}
 		}
-		fmt.Printf("%s  %-28s %-32s %s\n", ch.Id[:8], ch.Title, where, ago(ch.UpdatedMs))
+		bell := ""
+		if ch.Notify != nil && *ch.Notify {
+			bell = "  [notify]"
+		}
+		fmt.Printf("%s  %-28s %-32s %s%s\n", ch.Id[:8], ch.Title, where, ago(ch.UpdatedMs), bell)
 		for _, l := range ch.Sessions {
 			mark, state, node := " ", "gone", ""
 			if l.Session == ch.ActiveSession {
@@ -526,6 +533,18 @@ func mergeChats(hubURL string, args []string) error {
 		fmt.Println("dry run; pass -apply to make these changes")
 	}
 	return nil
+}
+
+func (c *ctl) chatNotify(args []string) error {
+	if len(args) != 2 || (args[1] != "on" && args[1] != "off") {
+		return errors.New("chat-notify <chat> on|off")
+	}
+	ch, err := c.resolveChat(args[0])
+	if err != nil {
+		return err
+	}
+	on := args[1] == "on"
+	return restBody(c.hubURL(), "PATCH", "/chats/"+ch.Id, &v1.UpdateChat{Notify: &on}, nil)
 }
 
 func (c *ctl) resolveChat(prefix string) (*v1.Chat, error) {
