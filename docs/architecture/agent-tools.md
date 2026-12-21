@@ -27,6 +27,7 @@ The point of the wrapper: the assistant on one machine can use all of the person
 | `list_nodes`, `list_sessions`, `read_session` | See the machines and what is running or done | Built |
 | `start_session`, `send_message`, `wait_for_session` | Hand work to another machine, follow it, get the result | Built |
 | `set_chat_target` | Move a chat to the right machine and folder | Built |
+| `set_chat_notify` | Turn a chat's finished-turn notifications on or off | Built |
 | `save_artifact`, `read_artifact` | Share files through the hub | Built |
 | `list_skills`, `read_skill`, `propose_skill`, `update_skill` | Use, propose and correct skills | Built |
 | `present_file` | Put a file it made in the chat for the person to take ([deliverables.md](../plans/deliverables.md)) | New |
