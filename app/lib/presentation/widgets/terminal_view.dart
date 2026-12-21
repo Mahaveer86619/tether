@@ -206,6 +206,8 @@ List<TermLine> transcriptLines(Iterable<TimelineItem> items, {int outputLines = 
           if (r.numTurns > 0) '${r.numTurns} turns',
           if (r.costUsd > 0) '\$${r.costUsd.toStringAsFixed(2)}',
         ].join(' · ')));
+      case TimelineItem_Kind.notifyPrompt:
+        out.add(TermLine(TermKind.dim, it.notifyPrompt.text));
       case TimelineItem_Kind.notSet:
         break;
     }

@@ -493,6 +493,9 @@ class HubRepositoryImpl implements HubRepository {
       _chat(() => _api.updateChat(chatId, pb.UpdateChat(archived: archived)));
 
   @override
+  Future<Result<Chat>> setChatNotify(String chatId, {required bool on}) => _chat(() => _api.updateChat(chatId, pb.UpdateChat(notify: on)));
+
+  @override
   Future<Result<String>> sendToChat(String chatId, String text, {List<String> attachments = const [], String clientId = ''}) =>
       _command(() => _api.sendToChat(chatId, text, attachments: attachments, clientId: clientId));
 

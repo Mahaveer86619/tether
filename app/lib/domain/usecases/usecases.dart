@@ -158,6 +158,8 @@ class Chats {
 
   Future<Result<Chat>> archive(String chatId, {bool archived = true}) => _hub.setChatArchived(chatId, archived: archived);
 
+  Future<Result<Chat>> setNotify(String chatId, {required bool on}) => _hub.setChatNotify(chatId, on: on);
+
   Future<Result<void>> delete(String chatId) => _hub.deleteChat(chatId);
 
   Future<Result<String>> send(String chatId, String text, {List<String> attachments = const [], String clientId = ''}) async {

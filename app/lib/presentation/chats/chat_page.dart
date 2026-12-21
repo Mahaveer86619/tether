@@ -98,6 +98,7 @@ class _ChatBody extends StatelessWidget {
       title: title,
       subtitle: bar,
       aboveComposer: const DeskAboveComposer(),
+      headerToggle: chatNotifyToggle(context, chat),
       prefill: mine ? prefill : '',
       prefillId: mine ? prefillId : 0,
       userMessage: (item, child) => UserMessageActions(item: item, child: child),
@@ -379,7 +380,7 @@ class _NoSessionState extends State<_NoSession> {
         Container(
           padding: EdgeInsets.fromLTRB(widget.leading == null ? 16 : 0, 10, 8, 10),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
-          child: Row(children: [?widget.leading, Expanded(child: widget.title)]),
+          child: Row(children: [?widget.leading, Expanded(child: widget.title), ChatNotifyButton(chat: widget.chat)]),
         ),
         widget.bar,
         Expanded(
@@ -405,6 +406,39 @@ class _NoSessionState extends State<_NoSession> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The switch for a chat's finished-turn notifications. Off until someone
+/// turns it on; approvals and questions notify either way.
+HeaderToggle chatNotifyToggle(BuildContext context, Chat chat) {
+  final on = chat.notify ?? false;
+  final busy = context.select<ChatsCubit, bool>((x) => x.state.busy.contains(chat.id));
+  return HeaderToggle(
+    on: on,
+    label: on ? 'Notifications on for this chat: turn off' : 'Notifications off for this chat: turn on',
+    onTap: busy ? null : () => context.read<ChatsCubit>().setNotify(chat.id, on: !on),
+  );
+}
+
+/// The same bell for a header of its own (a chat with no session).
+class ChatNotifyButton extends StatelessWidget {
+  const ChatNotifyButton({super.key, required this.chat});
+
+  final Chat chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = chatNotifyToggle(context, chat);
+    return IconButton(
+      key: const Key('chat-notify'),
+      tooltip: t.label,
+      isSelected: t.on,
+      iconSize: 20,
+      icon: Icon(t.icon),
+      selectedIcon: Icon(t.selectedIcon, color: context.colors.accent),
+      onPressed: t.onTap,
     );
   }
 }

@@ -520,6 +520,17 @@ class FakeHubRepository implements HubRepository {
         (c) => Chat(id: c.id, title: c.title, titleByUser: c.titleByUser, target: c.target, activeSession: c.activeSession, links: c.links, updated: c.updated, archived: archived),
       );
 
+  final notifyChanges = <(String, bool)>[];
+
+  @override
+  Future<Result<Chat>> setChatNotify(String chatId, {required bool on}) async {
+    notifyChanges.add((chatId, on));
+    return _updateChat(
+      chatId,
+      (c) => Chat(id: c.id, title: c.title, titleByUser: c.titleByUser, target: c.target, activeSession: c.activeSession, links: c.links, updated: c.updated, archived: c.archived, notify: on),
+    );
+  }
+
   @override
   Future<Result<String>> sendToChat(String chatId, String text, {List<String> attachments = const [], String clientId = ''}) async {
     chatSends.add((chatId, text));

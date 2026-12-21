@@ -57,6 +57,9 @@ class ChatsCubit extends Cubit<ChatsState> {
   Future<void> archive(String chatId, {bool archived = true}) =>
       _run(chatId, () => _chats.archive(chatId, archived: archived), done: archived ? 'Chat archived' : 'Chat restored');
 
+  Future<void> setNotify(String chatId, {required bool on}) =>
+      _run(chatId, () => _chats.setNotify(chatId, on: on), done: on ? 'Notifications on for this chat' : 'Notifications off for this chat');
+
   /// True when the chat is gone.
   Future<bool> delete(String chatId) async => await _run(chatId, () => _chats.delete(chatId).then((r) => r.map((_) => true)), done: 'Chat deleted') ?? false;
 

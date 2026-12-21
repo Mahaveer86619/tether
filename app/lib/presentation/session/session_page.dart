@@ -43,6 +43,7 @@ class SessionScreen extends StatelessWidget {
     this.prefill = '',
     this.prefillId = 0,
     this.userMessage,
+    this.headerToggle,
   });
 
   final String sessionId;
@@ -55,6 +56,10 @@ class SessionScreen extends StatelessWidget {
 
   /// In a chat: the recap, handoff and Remind above the composer.
   final Widget? aboveComposer;
+
+  /// In a chat: the notification switch, a bell in the header, or on a phone
+  /// an item in its menu.
+  final HeaderToggle? headerToggle;
 
   /// Text to put in the composer, once per [prefillId] (a rewound prompt).
   final String prefill;
@@ -77,9 +82,21 @@ class SessionScreen extends StatelessWidget {
         prefill: prefill,
         prefillId: prefillId,
         userMessage: userMessage,
+        headerToggle: headerToggle,
       ),
     );
   }
+}
+
+/// A switch a screen adds to the session header: [on] is its state, [label]
+/// says what tapping does, [onTap] is null while a change is in flight.
+class HeaderToggle {
+  const HeaderToggle({required this.on, required this.label, required this.onTap, this.icon = Icons.notifications_none_rounded, this.selectedIcon = Icons.notifications_active_rounded});
+
+  final bool on;
+  final String label;
+  final VoidCallback? onTap;
+  final IconData icon, selectedIcon;
 }
 
 /// How the session is drawn, from the same timeline: as chat, as chat beside
@@ -96,9 +113,11 @@ class _SessionBody extends StatefulWidget {
     this.prefill = '',
     this.prefillId = 0,
     this.userMessage,
+    this.headerToggle,
   });
 
   final ValueChanged<String> onOpenSession;
+  final HeaderToggle? headerToggle;
   final Widget? leading, title, subtitle, aboveComposer;
   final String prefill;
   final int prefillId;
@@ -163,6 +182,7 @@ class _SessionBodyState extends State<_SessionBody> {
                 leading: leading,
                 onOpenSession: onOpenSession,
                 title: title,
+                toggle: widget.headerToggle,
                 mode: _mode,
                 onMode: (m) => setState(() => _mode = m),
               ),
@@ -280,10 +300,11 @@ class _ViewSwitch extends StatelessWidget {
 }
 
 class SessionHeader extends StatelessWidget {
-  const SessionHeader({super.key, required this.session, this.leading, this.onOpenSession, this.title, this.mode = ViewMode.chat, this.onMode});
+  const SessionHeader({super.key, required this.session, this.leading, this.onOpenSession, this.title, this.toggle, this.mode = ViewMode.chat, this.onMode});
 
   final Session session;
   final Widget? leading, title;
+  final HeaderToggle? toggle;
   final ValueChanged<String>? onOpenSession;
   final ViewMode mode;
 
@@ -365,6 +386,16 @@ class SessionHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (toggle != null && !narrow)
+            IconButton(
+              key: const Key('chat-notify'),
+              tooltip: toggle!.label,
+              isSelected: toggle!.on,
+              iconSize: 20,
+              icon: Icon(toggle!.icon),
+              selectedIcon: Icon(toggle!.selectedIcon, color: c.accent),
+              onPressed: toggle!.onTap,
+            ),
           if (onMode != null)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: narrow ? 0 : 4),
@@ -417,6 +448,9 @@ class SessionHeader extends StatelessWidget {
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (v) async {
               switch (v) {
+                case 'toggle':
+                  toggle?.onTap?.call();
+                  return;
                 case 'fork':
                   startFork(context);
                   return;
@@ -464,6 +498,13 @@ class SessionHeader extends StatelessWidget {
             },
             itemBuilder: (_) => [
               if (narrow) _menuItem('fork', Icons.call_split_rounded, 'Fork into a new session'),
+              if (toggle != null && narrow)
+                PopupMenuItem<String>(
+                  key: const Key('chat-notify'),
+                  value: 'toggle',
+                  enabled: toggle!.onTap != null,
+                  child: Row(children: [Icon(toggle!.on ? toggle!.selectedIcon : toggle!.icon, size: 18), const SizedBox(width: 12), Flexible(child: Text(toggle!.label))]),
+                ),
               _menuItem('archive', session.archived ? Icons.unarchive_outlined : Icons.done_all_rounded,
                   session.archived ? 'Move back to "Pick up"' : 'Mark as done'),
               _menuItem('global', session.global ? Icons.cloud_off_outlined : Icons.cloud_upload_outlined,

@@ -257,6 +257,7 @@ Chat chatFromPb(pb.Chat c) => Chat(
       target: chatTargetFromPb(c.target),
       activeSession: c.activeSession,
       links: [for (final l in c.sessions) ChatLink(session: l.session, role: l.role, linked: _time(l.linkedMs))],
+      notify: c.hasNotify() ? c.notify : null,
     );
 
 TargetCandidate targetCandidateFromPb(pb.TargetCandidate c) => TargetCandidate(
