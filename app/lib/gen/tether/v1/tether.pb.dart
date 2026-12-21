@@ -11765,6 +11765,8 @@ class Chat extends $pb.GeneratedMessage {
     $core.Iterable<ChatShare>? shares,
     $core.String? profile,
     $core.String? mode,
+    $core.bool? notify,
+    $core.bool? notifyAsked,
   }) {
     final result = Chat._();
     if (id != null) result.id = id;
@@ -11781,6 +11783,8 @@ class Chat extends $pb.GeneratedMessage {
     if (shares != null) result.shares.addAll(shares);
     if (profile != null) result.profile = profile;
     if (mode != null) result.mode = mode;
+    if (notify != null) result.notify = notify;
+    if (notifyAsked != null) result.notifyAsked = notifyAsked;
     return result;
   }
 
@@ -11814,6 +11818,8 @@ class Chat extends $pb.GeneratedMessage {
         subBuilder: ChatShare.$_createMessage)
     ..aOS(13, _omitFieldNames ? '' : 'profile')
     ..aOS(14, _omitFieldNames ? '' : 'mode')
+    ..aOB(15, _omitFieldNames ? '' : 'notify')
+    ..aOB(16, _omitFieldNames ? '' : 'notifyAsked')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11959,6 +11965,28 @@ class Chat extends $pb.GeneratedMessage {
   $core.bool hasMode() => $_has(13);
   @$pb.TagNumber(14)
   void clearMode() => $_clearField(14);
+
+  /// Whether this chat's finished turns notify the owner. Unset until someone
+  /// decides: the hub asks once, in the chat, after its first finished turn.
+  /// Approvals and questions notify either way.
+  @$pb.TagNumber(15)
+  $core.bool get notify => $_getBF(14);
+  @$pb.TagNumber(15)
+  set notify($core.bool value) => $_setBool(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasNotify() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearNotify() => $_clearField(15);
+
+  /// The hub has already asked whether to turn notifications on.
+  @$pb.TagNumber(16)
+  $core.bool get notifyAsked => $_getBF(15);
+  @$pb.TagNumber(16)
+  set notifyAsked($core.bool value) => $_setBool(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasNotifyAsked() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearNotifyAsked() => $_clearField(16);
 }
 
 /// Where a chat's work runs.
@@ -12347,10 +12375,12 @@ class UpdateChat extends $pb.GeneratedMessage {
   factory UpdateChat({
     $core.String? title,
     $core.bool? archived,
+    $core.bool? notify,
   }) {
     final result = UpdateChat._();
     if (title != null) result.title = title;
     if (archived != null) result.archived = archived;
+    if (notify != null) result.notify = notify;
     return result;
   }
 
@@ -12369,6 +12399,7 @@ class UpdateChat extends $pb.GeneratedMessage {
       createEmptyInstance: UpdateChat.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'title')
     ..aOB(2, _omitFieldNames ? '' : 'archived')
+    ..aOB(3, _omitFieldNames ? '' : 'notify')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12408,6 +12439,16 @@ class UpdateChat extends $pb.GeneratedMessage {
   $core.bool hasArchived() => $_has(1);
   @$pb.TagNumber(2)
   void clearArchived() => $_clearField(2);
+
+  /// Turn finished-turn notifications for the chat on or off.
+  @$pb.TagNumber(3)
+  $core.bool get notify => $_getBF(2);
+  @$pb.TagNumber(3)
+  set notify($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNotify() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNotify() => $_clearField(3);
 }
 
 /// POST /api/v1/chats/{id}/target: change where the chat works. With move,

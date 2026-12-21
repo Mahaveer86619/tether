@@ -1262,6 +1262,12 @@ message Chat {
   string profile = 13;
   // "main" or "subagent"; the hub keeps clients from forking a lead.
   string mode = 14;
+  // Whether this chat's finished turns notify the owner. Unset until someone
+  // decides: the hub asks once, in the chat, after its first finished turn.
+  // Approvals and questions notify either way.
+  optional bool notify = 15;
+  // The hub has already asked whether to turn notifications on.
+  bool notify_asked = 16;
 }
 
 // Where a chat's work runs.
@@ -1312,6 +1318,8 @@ message CreateChat {
 message UpdateChat {
   optional string title = 1;
   optional bool archived = 2;
+  // Turn finished-turn notifications for the chat on or off.
+  optional bool notify = 3;
 }
 
 // POST /api/v1/chats/{id}/target: change where the chat works. With move,

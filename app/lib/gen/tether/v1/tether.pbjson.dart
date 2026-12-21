@@ -3208,6 +3208,19 @@ const Chat$json = {
     },
     {'1': 'profile', '3': 13, '4': 1, '5': 9, '10': 'profile'},
     {'1': 'mode', '3': 14, '4': 1, '5': 9, '10': 'mode'},
+    {
+      '1': 'notify',
+      '3': 15,
+      '4': 1,
+      '5': 8,
+      '9': 0,
+      '10': 'notify',
+      '17': true
+    },
+    {'1': 'notify_asked', '3': 16, '4': 1, '5': 8, '10': 'notifyAsked'},
+  ],
+  '8': [
+    {'1': '_notify'},
   ],
 };
 
@@ -3221,7 +3234,8 @@ final $typed_data.Uint8List chatDescriptor = $convert.base64Decode(
     'RldGhlci52MS5DaGF0TGlua1IIc2Vzc2lvbnMSGAoHZGVsZXRlZBgKIAEoCFIHZGVsZXRlZBIU'
     'CgVvd25lchgLIAEoCVIFb3duZXISLAoGc2hhcmVzGAwgAygLMhQudGV0aGVyLnYxLkNoYXRTaG'
     'FyZVIGc2hhcmVzEhgKB3Byb2ZpbGUYDSABKAlSB3Byb2ZpbGUSEgoEbW9kZRgOIAEoCVIEbW9k'
-    'ZQ==');
+    'ZRIbCgZub3RpZnkYDyABKAhIAFIGbm90aWZ5iAEBEiEKDG5vdGlmeV9hc2tlZBgQIAEoCFILbm'
+    '90aWZ5QXNrZWRCCQoHX25vdGlmeQ==');
 
 @$core.Deprecated('Use chatTargetDescriptor instead')
 const ChatTarget$json = {
@@ -3306,17 +3320,20 @@ const UpdateChat$json = {
       '10': 'archived',
       '17': true
     },
+    {'1': 'notify', '3': 3, '4': 1, '5': 8, '9': 2, '10': 'notify', '17': true},
   ],
   '8': [
     {'1': '_title'},
     {'1': '_archived'},
+    {'1': '_notify'},
   ],
 };
 
 /// Descriptor for `UpdateChat`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List updateChatDescriptor = $convert.base64Decode(
     'CgpVcGRhdGVDaGF0EhkKBXRpdGxlGAEgASgJSABSBXRpdGxliAEBEh8KCGFyY2hpdmVkGAIgAS'
-    'gISAFSCGFyY2hpdmVkiAEBQggKBl90aXRsZUILCglfYXJjaGl2ZWQ=');
+    'gISAFSCGFyY2hpdmVkiAEBEhsKBm5vdGlmeRgDIAEoCEgCUgZub3RpZnmIAQFCCAoGX3RpdGxl'
+    'QgsKCV9hcmNoaXZlZEIJCgdfbm90aWZ5');
 
 @$core.Deprecated('Use setChatTargetDescriptor instead')
 const SetChatTarget$json = {

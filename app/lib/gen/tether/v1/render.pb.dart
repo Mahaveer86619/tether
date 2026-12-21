@@ -29,6 +29,7 @@ enum TimelineItem_Kind {
   notice,
   result,
   taskReport,
+  notifyPrompt,
   notSet
 }
 
@@ -49,6 +50,7 @@ class TimelineItem extends $pb.GeneratedMessage {
     Notice? notice,
     ResultSummary? result,
     TaskReport? taskReport,
+    NotifyPrompt? notifyPrompt,
   }) {
     final result$ = TimelineItem._();
     if (itemId != null) result$.itemId = itemId;
@@ -62,6 +64,7 @@ class TimelineItem extends $pb.GeneratedMessage {
     if (notice != null) result$.notice = notice;
     if (result != null) result$.result = result;
     if (taskReport != null) result$.taskReport = taskReport;
+    if (notifyPrompt != null) result$.notifyPrompt = notifyPrompt;
     return result$;
   }
 
@@ -83,13 +86,14 @@ class TimelineItem extends $pb.GeneratedMessage {
     14: TimelineItem_Kind.notice,
     15: TimelineItem_Kind.result,
     16: TimelineItem_Kind.taskReport,
+    17: TimelineItem_Kind.notifyPrompt,
     0: TimelineItem_Kind.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'TimelineItem',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
       createEmptyInstance: TimelineItem.$_createMessage)
-    ..oo(0, [10, 11, 12, 13, 14, 15, 16])
+    ..oo(0, [10, 11, 12, 13, 14, 15, 16, 17])
     ..aOS(1, _omitFieldNames ? '' : 'itemId')
     ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'ord', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
@@ -109,6 +113,8 @@ class TimelineItem extends $pb.GeneratedMessage {
         subBuilder: ResultSummary.$_createMessage)
     ..aOM<TaskReport>(16, _omitFieldNames ? '' : 'taskReport',
         subBuilder: TaskReport.$_createMessage)
+    ..aOM<NotifyPrompt>(17, _omitFieldNames ? '' : 'notifyPrompt',
+        subBuilder: NotifyPrompt.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -140,6 +146,7 @@ class TimelineItem extends $pb.GeneratedMessage {
   @$pb.TagNumber(14)
   @$pb.TagNumber(15)
   @$pb.TagNumber(16)
+  @$pb.TagNumber(17)
   TimelineItem_Kind whichKind() => _TimelineItem_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(11)
@@ -148,6 +155,7 @@ class TimelineItem extends $pb.GeneratedMessage {
   @$pb.TagNumber(14)
   @$pb.TagNumber(15)
   @$pb.TagNumber(16)
+  @$pb.TagNumber(17)
   void clearKind() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -263,6 +271,17 @@ class TimelineItem extends $pb.GeneratedMessage {
   void clearTaskReport() => $_clearField(16);
   @$pb.TagNumber(16)
   TaskReport ensureTaskReport() => $_ensure(10);
+
+  @$pb.TagNumber(17)
+  NotifyPrompt get notifyPrompt => $_getN(11);
+  @$pb.TagNumber(17)
+  set notifyPrompt(NotifyPrompt value) => $_setField(17, value);
+  @$pb.TagNumber(17)
+  $core.bool hasNotifyPrompt() => $_has(11);
+  @$pb.TagNumber(17)
+  void clearNotifyPrompt() => $_clearField(17);
+  @$pb.TagNumber(17)
+  NotifyPrompt ensureNotifyPrompt() => $_ensure(11);
 }
 
 class UserText extends $pb.GeneratedMessage {
@@ -748,6 +767,66 @@ class Notice extends $pb.GeneratedMessage {
   $core.bool hasText() => $_has(1);
   @$pb.TagNumber(2)
   void clearText() => $_clearField(2);
+}
+
+/// The one-time question the hub puts in a chat after its first finished turn:
+/// turn on notifications for it? The answer is UpdateChat.notify; the chat's
+/// current flag says whether it has been answered.
+class NotifyPrompt extends $pb.GeneratedMessage {
+  factory NotifyPrompt({
+    $core.String? text,
+  }) {
+    final result = NotifyPrompt._();
+    if (text != null) result.text = text;
+    return result;
+  }
+
+  NotifyPrompt._();
+
+  factory NotifyPrompt.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotifyPrompt()..mergeFromBuffer(data, registry);
+  factory NotifyPrompt.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotifyPrompt()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NotifyPrompt',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: NotifyPrompt.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'text')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotifyPrompt clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotifyPrompt copyWith(void Function(NotifyPrompt) updates) =>
+      super.copyWith((message) => updates(message as NotifyPrompt))
+          as NotifyPrompt;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NotifyPrompt() / NotifyPrompt.new instead')
+  static NotifyPrompt create() => NotifyPrompt._();
+  static $pb.GeneratedMessage $_createMessage() => NotifyPrompt._();
+  @$core.override
+  NotifyPrompt createEmptyInstance() => NotifyPrompt._();
+  @$core.pragma('dart2js:noInline')
+  static NotifyPrompt getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<NotifyPrompt>(
+          NotifyPrompt.$_createMessage);
+  static NotifyPrompt? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get text => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set text($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasText() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearText() => $_clearField(1);
 }
 
 class ResultSummary extends $pb.GeneratedMessage {
