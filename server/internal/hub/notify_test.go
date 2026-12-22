@@ -64,8 +64,9 @@ func TestAFinishedTurnReachesAPollerHoldingTheNotificationToken(t *testing.T) {
 	}
 
 	h.mu.Lock()
-	h.sessions["s1"] = &v1.SessionInfo{Id: "s1", Title: "Fix the retries", LastPrompt: "fix them"}
-	h.notifyTurnEnded("s1")
+	chatWithSession(h, "c1", "s9", "Fix the retries", boolPtr(true))
+	say(h, "s9", "I fixed the retries.")
+	h.notifyTurnEnded("s9")
 	h.mu.Unlock()
 
 	status, p := poll(t, srv.URL, token, "?since=0&wait=1")
@@ -73,7 +74,7 @@ func TestAFinishedTurnReachesAPollerHoldingTheNotificationToken(t *testing.T) {
 		t.Fatalf("poll: %d %+v", status, p)
 	}
 	n := p.Items[0]
-	if n.Kind != "finished" || n.Title != "Fix the retries" || n.Body != "fix them" || n.Session != "s1" {
+	if n.Kind != "finished" || n.Title != "Fix the retries" || n.Body != "I fixed the retries." || n.Session != "s9" || n.Chat != "c1" {
 		t.Errorf("notification: %+v", n)
 	}
 	if _, again := poll(t, srv.URL, token, "?since="+jsonNum(p.Last)+"&wait=0"); len(again.Items) != 0 {
@@ -191,6 +192,7 @@ func TestATaskSessionOfAChatStaysQuiet(t *testing.T) {
 	nextCommand(t, agent, ctx, isStart)
 
 	h.mu.Lock()
+	h.chats[c.Id].Notify = boolPtr(true)
 	h.sessions["task1"] = &v1.SessionInfo{Id: "task1", Title: "a task", Node: "laptop"}
 	h.link(h.chats[c.Id], "task1", linkStarted)
 	h.notifyTurnEnded("task1")
@@ -207,9 +209,9 @@ func TestAnApprovalNotifiesAndRevokingADropsItsToken(t *testing.T) {
 	h, srv := newTestHubWith(t)
 	token := notifyToken(t, srv)
 	h.mu.Lock()
-	h.sessions["s1"] = &v1.SessionInfo{Id: "s1", Title: "Deploy it"}
-	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a1", Session: "s1", ToolName: "Bash"})
-	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a2", Session: "s1", ToolName: "AskUserQuestion"})
+	chatWithSession(h, "c1", "s9", "Deploy it", nil)
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a1", Session: "s9", ToolName: "Bash"})
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a2", Session: "s9", ToolName: "AskUserQuestion"})
 	h.mu.Unlock()
 	_, p := poll(t, srv.URL, token, "?since=0&wait=0")
 	if len(p.Items) != 2 || p.Items[0].Title != "Allow Bash?" || p.Items[1].Title != "Claude has a question" || p.Items[0].Body != "Deploy it" {
@@ -234,5 +236,204 @@ func TestTheTunnelAddressIsFoundInCloudflaredsOutput(t *testing.T) {
 		if got := tunnelURLIn(line); got != want {
 			t.Errorf("tunnelURLIn(%q) = %q, want %q", line, got, want)
 		}
+	}
+}
+
+func boolPtr(b bool) *bool { return &b }
+
+// chatWithSession puts a chat with one main session in the hub, with no
+// agent and no real session behind it. Caller holds h.mu.
+func chatWithSession(h *Hub, chat, session, title string, notify *bool) *v1.Chat {
+	c := &v1.Chat{Id: chat, Title: title, ActiveSession: session, Notify: notify}
+	h.putSession(&v1.SessionInfo{Id: session, Title: title, Node: "laptop", State: v1.SessionState_SESSION_STATE_IDLE})
+	_ = h.store.SetTranscriptOffset(session, 0)
+	h.chats[chat] = c
+	h.link(c, session, linkMain)
+	return c
+}
+
+// say stores one assistant reply in a session's timeline.
+func say(h *Hub, session, text string) {
+	h.commit(session, []*v1.TimelineItem{replyItem("m-"+text, 1, text)})
+}
+
+func notifications(t *testing.T, h *Hub) []store.Notification {
+	t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	list, err := h.store.NotificationsAfter("", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
+}
+
+func TestOnlyAChatWithNotifyOnNotifiesWhenATurnEnds(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "off", "s-off", "Quiet", boolPtr(false))
+	chatWithSession(h, "unset", "s-unset", "Undecided", nil)
+	chatWithSession(h, "on", "s-on", "Loud", boolPtr(true))
+	h.sessions["loose"] = &v1.SessionInfo{Id: "loose", Title: "Not in a chat", LastPrompt: "go"}
+	for _, s := range []string{"s-off", "s-unset", "s-on", "loose"} {
+		h.notifyTurnEnded(s)
+	}
+	h.mu.Unlock()
+	got := notifications(t, h)
+	if len(got) != 1 || got[0].Chat != "on" {
+		t.Fatalf("only the chat with notify on should notify: %+v", got)
+	}
+}
+
+func TestASessionOutsideAnyChatNeverNotifiesNotEvenForAnApproval(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	h.sessions["loose"] = &v1.SessionInfo{Id: "loose", Title: "run base"}
+	h.notifyTurnEnded("loose")
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a1", Session: "loose", ToolName: "Bash"})
+	h.mu.Unlock()
+	if got := notifications(t, h); len(got) != 0 {
+		t.Fatalf("a session in no chat notified: %+v", got)
+	}
+}
+
+func TestApprovalsAndQuestionsNotifyEvenWhenTheChatIsOff(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "off", "s-off", "Quiet", boolPtr(false))
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a1", Session: "s-off", ToolName: "Bash"})
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a2", Session: "s-off", ToolName: "AskUserQuestion"})
+	h.mu.Unlock()
+	got := notifications(t, h)
+	if len(got) != 2 || got[0].Kind != "approval" || got[0].Chat != "off" || got[1].Title != "Claude has a question" {
+		t.Fatalf("approvals in a chat with notify off: %+v", got)
+	}
+}
+
+func TestRepeatsFromOneChatFoldIntoOneNotificationWithACount(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "c1", "s1c", "Run base", boolPtr(true))
+	chatWithSession(h, "c2", "s2c", "Other", boolPtr(true))
+	for i, text := range []string{"one", "two", "three"} {
+		say(h, "s1c", text)
+		h.notifyTurnEnded("s1c")
+		if i == 0 {
+			say(h, "s2c", "elsewhere")
+			h.notifyTurnEnded("s2c")
+		}
+	}
+	// An approval in the same chat is its own, never folded.
+	h.notifyApproval(&v1.ApprovalRequest{ApprovalId: "a1", Session: "s1c", ToolName: "Bash"})
+	h.mu.Unlock()
+	byChat := map[string][]store.Notification{}
+	for _, n := range notifications(t, h) {
+		byChat[n.Chat] = append(byChat[n.Chat], n)
+	}
+	if len(byChat["c2"]) != 1 || byChat["c2"][0].Count != 1 {
+		t.Errorf("another chat is not folded in: %+v", byChat["c2"])
+	}
+	c1 := byChat["c1"]
+	if len(c1) != 2 || c1[0].Kind != "finished" || c1[0].Count != 3 || c1[0].Body != "three" || c1[0].Title != "Run base (3)" || c1[1].Kind != "approval" {
+		t.Errorf("c1 should hold one folded notification and the approval: %+v", c1)
+	}
+}
+
+func TestRepeatsOutsideTheWindowAreNotFolded(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	h.store.AddNotification(store.Notification{AtMs: time.Now().Add(-2 * notifyRepeatWindow).UnixMilli(), Kind: "finished", Title: "Old", Chat: "c1", User: h.ownerID}, notifyKeep)
+	h.notifyUser(h.ownerID, "finished", "New", "now", "c1", "s1")
+	h.mu.Unlock()
+	if got := notifications(t, h); len(got) != 2 || got[1].Count != 1 {
+		t.Fatalf("an old one should stay: %+v", got)
+	}
+}
+
+func TestTheBodyIsTheTurnsFinalReplyNotTextBeforeAToolOrThePrompt(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "c1", "s1c", "Run base", boolPtr(true))
+	h.sessions["s1c"].LastPrompt = "the last prompt"
+	h.commit("s1c", []*v1.TimelineItem{
+		{ItemId: "u", Kind: &v1.TimelineItem_User{User: &v1.UserText{Text: "the last prompt"}}},
+		replyItem("pre", 2, "Let me look at the logs."),
+		{ItemId: "tool", Kind: &v1.TimelineItem_Tool{Tool: &v1.ToolCard{ToolUseId: "t1", Name: "Bash"}}},
+	})
+	// Turn ended on a tool call: no text to show, and not the earlier text or prompt.
+	h.notifyTurnEnded("s1c")
+	h.commit("s1c", []*v1.TimelineItem{
+		replyItem("final", 3, "Found it: the loop never sleeps."),
+		{ItemId: "res", Kind: &v1.TimelineItem_Result{Result: &v1.ResultSummary{}}},
+	})
+	h.notifyTurnEnded("s1c")
+	h.mu.Unlock()
+	got := notifications(t, h)
+	// The first turn ended on a tool, so it had no reply to show; the second
+	// folds it in and shows its own final reply.
+	if len(got) != 1 || got[0].Count != 2 || got[0].Body != "Found it: the loop never sleeps." {
+		t.Fatalf("body: %+v", got)
+	}
+	if strings.Contains(got[0].Body, "last prompt") || strings.Contains(got[0].Body, "logs") {
+		t.Errorf("body leaked the prompt or pre-tool text: %q", got[0].Body)
+	}
+}
+
+func TestAChatWhoseFlagWasNeverSetIsAskedOnceInTheChat(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "c1", "s1c", "Run base", nil)
+	say(h, "s1c", "done")
+	h.notifyTurnEnded("s1c")
+	h.notifyTurnEnded("s1c")
+	h.mu.Unlock()
+	if got := notifications(t, h); len(got) != 0 {
+		t.Fatalf("asking is not a notification: %+v", got)
+	}
+	items, _, err := h.store.ItemsAfter("s1c", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := 0
+	for _, it := range items {
+		if p := it.GetNotifyPrompt(); p != nil {
+			asked++
+			if p.Text != "Turn on notifications for this chat?" {
+				t.Errorf("prompt text: %q", p.Text)
+			}
+		}
+	}
+	if asked != 1 || h.chats["c1"].Notify != nil || !h.chats["c1"].NotifyAsked {
+		t.Fatalf("asked %d times; chat %+v", asked, h.chats["c1"])
+	}
+
+	// Answering is the same PATCH the header toggle sends; a later turn notifies.
+	if status, body := call(t, srv, "PATCH", "/api/v1/chats/c1", "secret", `{"notify":true}`); status != 200 {
+		t.Fatalf("patch: %d %s", status, body)
+	}
+	h.mu.Lock()
+	h.notifyTurnEnded("s1c")
+	on := h.chats["c1"].Notify
+	h.mu.Unlock()
+	if on == nil || !*on || len(notifications(t, h)) != 1 {
+		t.Errorf("after turning it on: %v %+v", on, notifications(t, h))
+	}
+}
+
+func TestANotifyFlagTurnedOffStaysOffAndTheNotifyToolSetsIt(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	h.mu.Lock()
+	chatWithSession(h, "c1", "s1c", "Run base", boolPtr(true))
+	h.mu.Unlock()
+	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"set_chat_notify","arguments":{"chat":"c1","on":false}}}`)
+	if text := toolText(t, m); !strings.Contains(text, "off") {
+		t.Fatalf("set_chat_notify: %s", text)
+	}
+	h.mu.Lock()
+	h.notifyTurnEnded("s1c")
+	flag := h.chats["c1"].Notify
+	h.mu.Unlock()
+	if flag == nil || *flag || len(notifications(t, h)) != 0 {
+		t.Errorf("flag %v, notifications %+v", flag, notifications(t, h))
 	}
 }

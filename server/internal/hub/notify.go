@@ -27,6 +27,8 @@ const (
 	notifyKeep     = 300
 	notifyWaitMax  = 30 * time.Second
 	notifyBodyMax  = 140
+	// Repeats from one chat inside this window fold into one notification.
+	notifyRepeatWindow = 5 * time.Minute
 	notifyTokenKey = "notify_tokens"
 )
 
@@ -51,7 +53,21 @@ func (h *Hub) notify(kind, title, body, chat, session string) {
 
 func (h *Hub) notifyUser(user, kind, title, body, chat, session string) {
 	body = clip(strings.Join(strings.Fields(body), " "), notifyBodyMax)
-	id, err := h.store.AddNotification(store.Notification{AtMs: time.Now().UnixMilli(), Kind: kind, Title: clip(title, 100), Body: body, Chat: chat, Session: session, User: firstNonEmpty(user, h.ownerID)}, notifyKeep)
+	now := time.Now()
+	n := store.Notification{AtMs: now.UnixMilli(), Kind: kind, Title: clip(title, 100), Body: body, Chat: chat, Session: session, User: firstNonEmpty(user, h.ownerID), Count: 1}
+	// A chat that keeps finishing turns is one notification with a count, not
+	// a new one each time. Approvals are each their own: each needs an answer.
+	if chat != "" && (kind == "finished" || kind == "failed") {
+		prior, err := h.store.TakeRecentNotification(chat, kind, now.Add(-notifyRepeatWindow).UnixMilli())
+		if err != nil {
+			h.log.Error("fold notification", "err", err)
+		}
+		n.Count += prior
+		if n.Count > 1 {
+			n.Title = clip(title, 90) + " (" + strconv.Itoa(n.Count) + ")"
+		}
+	}
+	id, err := h.store.AddNotification(n, notifyKeep)
 	if err != nil {
 		h.log.Error("store notification", "err", err)
 		return
@@ -60,34 +76,77 @@ func (h *Hub) notifyUser(user, kind, title, body, chat, session string) {
 	h.notifyWakeLocked()
 }
 
-// notifyTurnEnded tells the owner a session finished its turn, with the last
-// thing it said. A task session of a chat stays quiet: its lead reports it,
-// and the lead's own turn is what finishes the conversation. Caller holds h.mu.
+// notifyTurnEnded tells the owner a chat finished a turn, with the turn's
+// final reply, when the chat's notify flag is on. A session outside any chat
+// never notifies, and a task session of a chat stays quiet: its lead reports
+// it, and the lead's own turn is what finishes the conversation. A chat whose
+// flag was never set is asked once, in the chat, whether to turn it on.
+// Caller holds h.mu.
 func (h *Hub) notifyTurnEnded(session string) {
 	s := h.sessions[session]
 	if s == nil || s.Archived {
 		return
 	}
 	c := h.chats[h.chatOf[session]]
-	if c != nil && h.workerOf(c, session) {
+	if c == nil || h.workerOf(c, session) {
 		return
 	}
-	title, chat, body := s.Title, "", s.LastPrompt
-	if title == "" {
-		title = "A session"
+	if c.Notify == nil {
+		h.askNotify(c, session)
+		return
 	}
-	if c != nil {
-		title, chat = firstNonEmpty(c.Title, title), c.Id
-		if last := h.lastAssistantText(c.Id, session); last != "" {
-			body = last
-		}
+	if !*c.Notify {
+		return
 	}
+	title := firstNonEmpty(c.Title, s.Title, "A chat")
+	body := h.finalReply(session)
 	kind := "finished"
 	if s.State == v1.SessionState_SESSION_STATE_ERROR {
 		kind, title = "failed", "Failed: "+title
 		body = firstNonEmpty(s.Error, body)
 	}
-	h.notify(kind, title, body, chat, session)
+	h.notify(kind, title, body, c.Id, session)
+}
+
+// askNotify puts the one-time question in a chat whose notify flag has never
+// been set. Caller holds h.mu.
+func (h *Hub) askNotify(c *v1.Chat, session string) {
+	if c.NotifyAsked {
+		return
+	}
+	c.NotifyAsked = true
+	h.putChat(c)
+	h.commit(session, []*v1.TimelineItem{{
+		ItemId: "notify-prompt", TsMs: time.Now().UnixMilli(),
+		Kind: &v1.TimelineItem_NotifyPrompt{NotifyPrompt: &v1.NotifyPrompt{Text: "Turn on notifications for this chat?"}},
+	}})
+}
+
+// finalReply is what a session said at the end of its last turn: the newest
+// top-level reply, provided nothing but bookkeeping (thinking, the result
+// line, notices) follows it. Text before a tool call is not the reply, and
+// neither is the prompt, so a turn that ended on a tool or the user's own
+// message gives "".
+func (h *Hub) finalReply(session string) string {
+	items, err := h.store.RecentItems(session, 20)
+	if err != nil {
+		return ""
+	}
+	for _, it := range items {
+		if it.ParentToolUseId != "" {
+			continue
+		}
+		switch k := it.Kind.(type) {
+		case *v1.TimelineItem_Markdown:
+			if text := strings.TrimSpace(blocksText(k.Markdown.Blocks)); text != "" {
+				return text
+			}
+		case *v1.TimelineItem_Thinking, *v1.TimelineItem_Result, *v1.TimelineItem_Notice, *v1.TimelineItem_NotifyPrompt:
+		default:
+			return ""
+		}
+	}
+	return ""
 }
 
 // notifyApproval tells the owner Claude is waiting on them. Caller holds h.mu.
@@ -101,14 +160,14 @@ func (h *Hub) notifyApproval(a *v1.ApprovalRequest) {
 	case a.ToolName != "":
 		title = "Allow " + a.ToolName + "?"
 	}
-	body, chat := "", ""
-	if s := h.sessions[a.Session]; s != nil {
-		body = firstNonEmpty(s.Title, s.LastPrompt)
-		if c := h.chats[h.chatOf[a.Session]]; c != nil {
-			chat = c.Id
-		}
+	// Something is waiting on the owner, so the chat's notify flag does not
+	// matter; a session outside any chat still never notifies.
+	c := h.chats[h.chatOf[a.Session]]
+	s := h.sessions[a.Session]
+	if c == nil || s == nil {
+		return
 	}
-	h.notify("approval", title, body, chat, a.Session)
+	h.notify("approval", title, firstNonEmpty(s.Title, s.LastPrompt), c.Id, a.Session)
 }
 
 // ---- notification tokens ----

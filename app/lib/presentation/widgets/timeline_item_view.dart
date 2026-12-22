@@ -1,3 +1,4 @@
+import 'notify_prompt_card.dart';
 import 'task_report_card.dart';
 import 'package:flutter/material.dart';
 
@@ -37,6 +38,7 @@ class TimelineItemView extends StatelessWidget {
       pb.TimelineItem_Kind.notice => _NoticeView(notice: item.notice),
       pb.TimelineItem_Kind.result => _ResultView(result: item.result),
       pb.TimelineItem_Kind.taskReport => TaskReportCard(report: item.taskReport),
+      pb.TimelineItem_Kind.notifyPrompt => NotifyPromptCard(prompt: item.notifyPrompt),
       pb.TimelineItem_Kind.notSet => const SizedBox.shrink(),
     };
     if (item.parentToolUseId.isNotEmpty) {

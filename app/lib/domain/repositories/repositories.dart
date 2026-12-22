@@ -59,6 +59,9 @@ abstract interface class HubRepository {
 
   Future<Result<Chat>> setChatArchived(String chatId, {required bool archived});
 
+  /// Turns a chat's finished-turn notifications on or off.
+  Future<Result<Chat>> setChatNotify(String chatId, {required bool on});
+
   /// Deletes a chat. The sessions it held stay, listed on their own.
   Future<Result<void>> deleteChat(String chatId);
 

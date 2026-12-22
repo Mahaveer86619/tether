@@ -1450,9 +1450,14 @@ class Chat extends Equatable {
     this.target = const ChatTarget(),
     this.activeSession = '',
     this.links = const [],
+    this.notify,
   });
 
   final String id, title;
+
+  /// Whether finished turns notify. Null until someone decides: the hub then
+  /// asks once, in the chat.
+  final bool? notify;
 
   /// The user named it, so it isn't renamed automatically.
   final bool titleByUser;
@@ -1469,7 +1474,7 @@ class Chat extends Equatable {
   String get displayTitle => title.trim().isEmpty ? 'New chat' : title;
 
   @override
-  List<Object?> get props => [id, title, titleByUser, created, updated, archived, target, activeSession, links];
+  List<Object?> get props => [id, title, titleByUser, created, updated, archived, target, activeSession, links, notify];
 }
 
 /// Whether a chat keeps its project folder in step on two devices, and how

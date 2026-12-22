@@ -6,6 +6,18 @@ Status: the first version is built (below, "What is built"); the rest is plan. P
 
 A turn that finished, an approval or question waiting, a failure, and a test: the hub records each as a notification (`notifications` table, newest 300) when the event happens. A task session of a chat stays quiet; its lead's turn is what finishes the conversation.
 
+### Per-chat notifications
+
+What notifies is decided per chat, so one looping session cannot flood the owner:
+
+- **A notify flag on each chat**, off until someone turns it on (`Chat.notify`, unset for a chat nobody has decided on). Set it with the bell in the chat header (in the header menu on a phone), `PATCH /api/v1/chats/{id}` `{notify}`, the `set_chat_notify` tool, or `tetherctl chat-notify <chat> on|off`. Only a chat with the flag on records "finished" and "failed" notifications.
+- **Sessions outside any chat never notify**, approvals included.
+- **Approvals and questions notify whatever the flag**, since something is waiting on the owner.
+- **The global switch** in Settings only turns delivery to the phone on or off. It does not create notifications and cannot turn on a chat that is off.
+- **Repeats fold.** A "finished" or "failed" notification from a chat replaces the chat's earlier one of the same kind from the last five minutes, with a count (`count`, and the title reads "Run base (3)"). The replacement has a new id, so a poller that saw the old one is told again. Approvals are never folded.
+- **The body is the turn's final reply:** the newest top-level reply, provided nothing but thinking, the result line or notices follow it. Text before a tool call is not the reply, and neither is the prompt; a turn that ended on a tool call has no body.
+- **The one-time question.** When a chat's flag has never been set, its first finished turn puts a `NotifyPrompt` item ("Turn on notifications for this chat?") in the chat, once (`Chat.notify_asked`). The app draws it with Turn on and Not now, which send the same `notify` update; the chat then shows how it was answered.
+
 How it reaches a phone with the app closed, with or without Tailscale:
 
 - **A token that opens only notifications.** The app asks `POST /api/v1/notify-token` (with a label naming the install) and gets a token for `GET /n/poll?since=<id>&wait=<s>`, a long poll that returns what is newer than `since`. The token opens nothing else, and the hub's own tokens do not open the poll.

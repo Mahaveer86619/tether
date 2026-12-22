@@ -8191,7 +8191,13 @@ type Chat struct {
 	// The core profile and role of the chat's lead session.
 	Profile string `protobuf:"bytes,13,opt,name=profile,proto3" json:"profile,omitempty"`
 	// "main" or "subagent"; the hub keeps clients from forking a lead.
-	Mode          string `protobuf:"bytes,14,opt,name=mode,proto3" json:"mode,omitempty"`
+	Mode string `protobuf:"bytes,14,opt,name=mode,proto3" json:"mode,omitempty"`
+	// Whether this chat's finished turns notify the owner. Unset until someone
+	// decides: the hub asks once, in the chat, after its first finished turn.
+	// Approvals and questions notify either way.
+	Notify *bool `protobuf:"varint,15,opt,name=notify,proto3,oneof" json:"notify,omitempty"`
+	// The hub has already asked whether to turn notifications on.
+	NotifyAsked   bool `protobuf:"varint,16,opt,name=notify_asked,json=notifyAsked,proto3" json:"notify_asked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8322,6 +8328,20 @@ func (x *Chat) GetMode() string {
 		return x.Mode
 	}
 	return ""
+}
+
+func (x *Chat) GetNotify() bool {
+	if x != nil && x.Notify != nil {
+		return *x.Notify
+	}
+	return false
+}
+
+func (x *Chat) GetNotifyAsked() bool {
+	if x != nil {
+		return x.NotifyAsked
+	}
+	return false
 }
 
 // Where a chat's work runs.
@@ -8609,9 +8629,11 @@ func (x *CreateChat) GetCapability() string {
 
 // PATCH /api/v1/chats/{id}. Unset fields stay as they are.
 type UpdateChat struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Title         *string                `protobuf:"bytes,1,opt,name=title,proto3,oneof" json:"title,omitempty"`
-	Archived      *bool                  `protobuf:"varint,2,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Title    *string                `protobuf:"bytes,1,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	Archived *bool                  `protobuf:"varint,2,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	// Turn finished-turn notifications for the chat on or off.
+	Notify        *bool `protobuf:"varint,3,opt,name=notify,proto3,oneof" json:"notify,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8656,6 +8678,13 @@ func (x *UpdateChat) GetTitle() string {
 func (x *UpdateChat) GetArchived() bool {
 	if x != nil && x.Archived != nil {
 		return *x.Archived
+	}
+	return false
+}
+
+func (x *UpdateChat) GetNotify() bool {
+	if x != nil && x.Notify != nil {
+		return *x.Notify
 	}
 	return false
 }
@@ -12677,7 +12706,7 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\n" +
 	"expires_ms\x18\a \x01(\x03R\texpiresMs\"1\n" +
 	"\bPageList\x12%\n" +
-	"\x05pages\x18\x01 \x03(\v2\x0f.tether.v1.PageR\x05pages\"\xbd\x03\n" +
+	"\x05pages\x18\x01 \x03(\v2\x0f.tether.v1.PageR\x05pages\"\x88\x04\n" +
 	"\x04Chat\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\"\n" +
@@ -12695,7 +12724,10 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\x05owner\x18\v \x01(\tR\x05owner\x12,\n" +
 	"\x06shares\x18\f \x03(\v2\x14.tether.v1.ChatShareR\x06shares\x12\x18\n" +
 	"\aprofile\x18\r \x01(\tR\aprofile\x12\x12\n" +
-	"\x04mode\x18\x0e \x01(\tR\x04mode\"\x8e\x01\n" +
+	"\x04mode\x18\x0e \x01(\tR\x04mode\x12\x1b\n" +
+	"\x06notify\x18\x0f \x01(\bH\x00R\x06notify\x88\x01\x01\x12!\n" +
+	"\fnotify_asked\x18\x10 \x01(\bR\vnotifyAskedB\t\n" +
+	"\a_notify\"\x8e\x01\n" +
 	"\n" +
 	"ChatTarget\x12\x12\n" +
 	"\x04mode\x18\x01 \x01(\tR\x04mode\x12\x12\n" +
@@ -12723,13 +12755,15 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	" \x01(\tR\x04mode\x12\x1e\n" +
 	"\n" +
 	"capability\x18\v \x01(\tR\n" +
-	"capability\"_\n" +
+	"capability\"\x87\x01\n" +
 	"\n" +
 	"UpdateChat\x12\x19\n" +
 	"\x05title\x18\x01 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x1f\n" +
-	"\barchived\x18\x02 \x01(\bH\x01R\barchived\x88\x01\x01B\b\n" +
+	"\barchived\x18\x02 \x01(\bH\x01R\barchived\x88\x01\x01\x12\x1b\n" +
+	"\x06notify\x18\x03 \x01(\bH\x02R\x06notify\x88\x01\x01B\b\n" +
 	"\x06_titleB\v\n" +
-	"\t_archived\"f\n" +
+	"\t_archivedB\t\n" +
+	"\a_notify\"f\n" +
 	"\rSetChatTarget\x12-\n" +
 	"\x06target\x18\x01 \x01(\v2\x15.tether.v1.ChatTargetR\x06target\x12\x12\n" +
 	"\x04move\x18\x02 \x01(\bR\x04move\x12\x12\n" +
@@ -13345,6 +13379,7 @@ func file_tether_v1_tether_proto_init() {
 	}
 	file_tether_v1_tether_proto_msgTypes[56].OneofWrappers = []any{}
 	file_tether_v1_tether_proto_msgTypes[72].OneofWrappers = []any{}
+	file_tether_v1_tether_proto_msgTypes[89].OneofWrappers = []any{}
 	file_tether_v1_tether_proto_msgTypes[93].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -246,6 +246,8 @@ var migrations = []string{
 		created_ms INTEGER NOT NULL
 	);
 	CREATE INDEX IF NOT EXISTS device_slots_by_node_time ON device_slots (node, start_ms, end_ms)`,
+	// How many repeats a notification stands for (see AddNotification).
+	`ALTER TABLE notifications ADD COLUMN count INTEGER NOT NULL DEFAULT 1`,
 }
 
 type Store struct {

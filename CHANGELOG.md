@@ -2,6 +2,12 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## Unreleased
+
+- **Notifications are per chat, and off until you turn them on.** Each chat has a notify flag (the bell in its header, `PATCH /api/v1/chats/{id}` with `notify`, the `set_chat_notify` tool, `tetherctl chat-notify <chat> on|off`). Only a chat with the flag on tells you when a turn finishes or fails; a session outside any chat never notifies. The global switch in Settings still only turns delivery on or off, and never overrides a chat that is off. A looping session no longer floods the phone.
+- **Fewer, clearer notifications.** Repeats from one chat within five minutes replace the earlier notification with a count ("Run base (3)"). The body is the turn's final reply, not text before a tool call and not your last prompt. Approvals and questions still notify even when the chat's flag is off.
+- **A one-time question.** When a chat's flag has never been set, its first finished turn puts "Turn on notifications for this chat?" in the chat, with Turn on and Not now.
+
 ## 1.0.0
 
 The first release of core as the product. Tether reaches and runs work on any of your devices, from any agent harness, over your own Tailscale network: **devices** and their live state, **jobs** and **Claude Code sessions** on any of them, **token routing with budgets and automatic fallback**, and **one MCP surface** every client talks to — Herdr through `tether-herdr`, Claude Code, OpenCode, `tetherctl`. No app, nothing public, one hub you own.

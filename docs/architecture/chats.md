@@ -129,3 +129,7 @@ Four tables, added by migration 2: `chats` (the `Chat` message, without its link
 - **Older apps** don't know the `chat` frame or `Welcome.chats`. They skip both and keep working with sessions.
 - **A newer app on an older hub** gets no chats in `Welcome`, and `POST /chats` returns 404. The app then shows sessions in the history and starts plain sessions (see [app.md](app.md)).
 - **Projects** are plain JSON beside the contract. An older app ignores them and lists chats as before; a newer app on a hub before projects gets 404 from `GET /projects` and groups chats by folder.
+
+## Notifications
+
+A chat has a notify flag, off until set: only a chat with it on notifies when a turn finishes or fails, and approvals and questions notify either way. The first finished turn of a chat whose flag was never set adds a one-time "Turn on notifications for this chat?" item. See [notifications.md](../plans/notifications.md#per-chat-notifications).

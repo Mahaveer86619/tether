@@ -92,6 +92,15 @@ const TimelineItem$json = {
       '9': 0,
       '10': 'taskReport'
     },
+    {
+      '1': 'notify_prompt',
+      '3': 17,
+      '4': 1,
+      '5': 11,
+      '6': '.tether.v1.NotifyPrompt',
+      '9': 0,
+      '10': 'notifyPrompt'
+    },
   ],
   '8': [
     {'1': 'kind'},
@@ -108,7 +117,8 @@ final $typed_data.Uint8List timelineItemDescriptor = $convert.base64Decode(
     'syEy50ZXRoZXIudjEuVGhpbmtpbmdIAFIIdGhpbmtpbmcSKwoGbm90aWNlGA4gASgLMhEudGV0'
     'aGVyLnYxLk5vdGljZUgAUgZub3RpY2USMgoGcmVzdWx0GA8gASgLMhgudGV0aGVyLnYxLlJlc3'
     'VsdFN1bW1hcnlIAFIGcmVzdWx0EjgKC3Rhc2tfcmVwb3J0GBAgASgLMhUudGV0aGVyLnYxLlRh'
-    'c2tSZXBvcnRIAFIKdGFza1JlcG9ydEIGCgRraW5k');
+    'c2tSZXBvcnRIAFIKdGFza1JlcG9ydBI+Cg1ub3RpZnlfcHJvbXB0GBEgASgLMhcudGV0aGVyLn'
+    'YxLk5vdGlmeVByb21wdEgAUgxub3RpZnlQcm9tcHRCBgoEa2luZA==');
 
 @$core.Deprecated('Use userTextDescriptor instead')
 const UserText$json = {
@@ -230,6 +240,18 @@ final $typed_data.Uint8List noticeDescriptor = $convert.base64Decode(
     'CgZOb3RpY2USLQoFbGV2ZWwYASABKA4yFy50ZXRoZXIudjEuTm90aWNlLkxldmVsUgVsZXZlbB'
     'ISCgR0ZXh0GAIgASgJUgR0ZXh0IlIKBUxldmVsEhUKEUxFVkVMX1VOU1BFQ0lGSUVEEAASDgoK'
     'TEVWRUxfSU5GTxABEhEKDUxFVkVMX1dBUk5JTkcQAhIPCgtMRVZFTF9FUlJPUhAD');
+
+@$core.Deprecated('Use notifyPromptDescriptor instead')
+const NotifyPrompt$json = {
+  '1': 'NotifyPrompt',
+  '2': [
+    {'1': 'text', '3': 1, '4': 1, '5': 9, '10': 'text'},
+  ],
+};
+
+/// Descriptor for `NotifyPrompt`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List notifyPromptDescriptor =
+    $convert.base64Decode('CgxOb3RpZnlQcm9tcHQSEgoEdGV4dBgBIAEoCVIEdGV4dA==');
 
 @$core.Deprecated('Use resultSummaryDescriptor instead')
 const ResultSummary$json = {
