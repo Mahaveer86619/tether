@@ -2,11 +2,13 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
-## Unreleased
+## 1.0.1
 
 - **Notifications are per chat, and off until you turn them on.** Each chat has a notify flag (the bell in its header, `PATCH /api/v1/chats/{id}` with `notify`, the `set_chat_notify` tool, `tetherctl chat-notify <chat> on|off`). Only a chat with the flag on tells you when a turn finishes or fails; a session outside any chat never notifies. The global switch in Settings still only turns delivery on or off, and never overrides a chat that is off. A looping session no longer floods the phone.
 - **Fewer, clearer notifications.** Repeats from one chat within five minutes replace the earlier notification with a count ("Run base (3)"). The body is the turn's final reply, not text before a tool call and not your last prompt. Approvals and questions still notify even when the chat's flag is off.
 - **A one-time question.** When a chat's flag has never been set, its first finished turn puts "Turn on notifications for this chat?" in the chat, with Turn on and Not now.
+
+The app (0.21.0) carries the bell and the one-time prompt; it stays a connection and status view.
 
 ## 1.0.0
 
