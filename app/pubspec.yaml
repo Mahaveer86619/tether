@@ -1,7 +1,7 @@
 name: tether
 description: "Tether: see and control every Claude Code session on your machines, from Android and Windows."
 publish_to: 'none'
-version: 0.20.0+2000
+version: 0.21.0+2100
 
 environment:
   sdk: ^3.13.5
