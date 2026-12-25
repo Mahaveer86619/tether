@@ -121,6 +121,10 @@ docs/        product, architecture, design, plans, operations   → docs/README.
 
 Version 0.18, working end to end on the author's setup: a Windows laptop, a home server and a phone. Chats, sessions across machines, approvals, remote projects, files of any size, the second brain, signed in-app updates and a connection doctor are built. A pass over every screen before 1.0 is planned in [docs/design/ui-overhaul.md](docs/design/ui-overhaul.md); see also the [roadmap](docs/product/roadmap.md).
 
+## License
+
+[MIT](LICENSE). Use it, fork it, build on it.
+
 ## Documentation
 
 Everything is indexed in [docs/README.md](docs/README.md). Good places to start: [overview](docs/product/overview.md), [architecture](docs/architecture/architecture.md), [security](docs/architecture/security.md) and [releasing](docs/operations/releasing.md).
