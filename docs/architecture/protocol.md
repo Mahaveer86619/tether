@@ -134,6 +134,8 @@ The default main profile is `claude-main` (Claude Code). `opencode-main` makes a
 | `tether_guide` | Explain how Tether works and list the live tools; topic `overview` is the capability guide. |
 | `job_status`, `job_logs` | See jobs and their state, including `ended_ms` and a short log tail. |
 | `wait_for_job`, `wait_for_jobs` | Block until one job, or several (`any` or `all`), finish or the timeout; a timeout returns the state, not an error. |
+| `run`, `wait_for` | Run a short command on a device and get its output in the same call, or block until a check on it passes. |
+| `read_file`, `write_file`, `edit_file` | One file on a device, without a shell. A file the vault holds is refused. |
 
 A Herdr bridge calls `pick_model` when a pane needs a model, then `create_chat` (or `delegate_task` for a child). `pane.report_agent` and `pane.report_metadata` record the chosen profile and model; Herdr's `session.snapshot` and `events.subscribe` reconcile the pane after reconnect. `hc connect` speaks the same NDJSON JSON-RPC, so `hc send` and `hc wait --children all` work against the mapped sessions. The bridge contract, auth and reconnection rules are in [herdr-bridge.md](herdr-bridge.md). To restore a CLI session outside the hub: `agy --conversation <id>` for Antigravity, or `opencode --session <id>`; a fresh OpenCode task is `opencode run --model opencode/big-pickle "<prompt>"`.
 
@@ -268,6 +270,16 @@ A `DeviceGrant` carries `access` (`full` or `jobs`), optional `startHour`, `endH
 
 A booked slot gives its user access for that block; the device owner always keeps priority. The scheduler dispatches waiting jobs when their grant window or booked slot opens, and pauses non-owner jobs when it closes.
 
-MCP tools: `start_job`, `job_status`, `job_logs`, `wait_for_job`, `wait_for_jobs`, `stop_job`, `pause_job`, `resume_job`. `job_status` reports `ended_ms` and a short `log_tail`, and a hint while the job still runs; `wait_for_job` and `wait_for_jobs` block until it ends (or the timeout, at most 900 seconds) instead of polling.
+MCP tools: `start_job`, `job_status`, `job_logs`, `wait_for_job`, `wait_for_jobs`, `stop_job`, `pause_job`, `resume_job`, `delete_job`. `job_status` reports `ended_ms` and a short `log_tail`, and a hint while the job still runs; `wait_for_job` and `wait_for_jobs` block until it ends (or the timeout, at most 900 seconds) instead of polling.
+
+`job_logs` takes `tail` (the hub's in-memory tail, as before) or `head`, `offset`+`limit`, `match` and `since_offset`, which read the whole log file on the device through `agentCommand.logQuery` → `jobLogPage`. The answer carries `total_lines`, `matched`, `first_line`, `next_offset` and `truncated`.
+
+### Direct commands and files
+
+Work that finishes within the call does not become a job; see [jobs.md](jobs.md#direct-commands-and-files).
+
+Frames: `agentCommand.exec {id, cwd, steps, continueOnError, timeoutSeconds, stdin, env, secretEnv, maxBytes, pipefail}` → `execResult {id, exitCode, stdout, stderr, truncated, timedOut, durationMs, error, steps[]}`; `agentCommand.file {id, op, path, content, oldString, newString, offset, limit, mode, maxBytes, replaceAll, append}` → `fileResult {id, ok, error, content, truncated, size, lines, firstLine, replacements, path}`; `agentCommand.logQuery {id, job, head, tail, offset, limit, match, sinceOffset, maxBytes}` → `jobLogPage {id, lines, firstLine, totalLines, nextOffset, truncated, matched, error}`. Each answer echoes the command's `id`, which is how the waiting hub call finds its own.
+
+MCP tools: `run`, `wait_for`, `read_file`, `write_file`, `edit_file`. They need an agent on **1.1.0** or newer; an older one is refused with `409 unsupported` naming its version, rather than left to time out.
 
 `nodeStatus` also carries the machine's hardware: `gpus [{name, memoryBytes}]`, `memoryBytes`, `cpus`, and the node's `slots` and (to its owner) `grants`.

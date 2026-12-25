@@ -51,6 +51,12 @@ func shellCommand(ctx context.Context, command string) *exec.Cmd {
 	return cmd
 }
 
+// pipefailCommand is shellCommand on Windows: cmd.exe has no pipefail, and
+// its pipelines already report the last stage's code, as sh does.
+func pipefailCommand(ctx context.Context, command string) *exec.Cmd {
+	return shellCommand(ctx, command)
+}
+
 // startGroup starts the process suspended, puts it in a new Job Object,
 // then lets it run, so no child it starts can escape the job.
 func startGroup(cmd *exec.Cmd) (*procGroup, error) {

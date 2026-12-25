@@ -483,6 +483,9 @@ type Frame struct {
 	//	*Frame_SyncResult
 	//	*Frame_JobReport
 	//	*Frame_JobLog
+	//	*Frame_ExecResult
+	//	*Frame_FileResult
+	//	*Frame_JobLogPage
 	//	*Frame_AgentCommand
 	Body          isFrame_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
@@ -896,6 +899,33 @@ func (x *Frame) GetJobLog() *JobLog {
 	return nil
 }
 
+func (x *Frame) GetExecResult() *ExecResult {
+	if x != nil {
+		if x, ok := x.Body.(*Frame_ExecResult); ok {
+			return x.ExecResult
+		}
+	}
+	return nil
+}
+
+func (x *Frame) GetFileResult() *FileResult {
+	if x != nil {
+		if x, ok := x.Body.(*Frame_FileResult); ok {
+			return x.FileResult
+		}
+	}
+	return nil
+}
+
+func (x *Frame) GetJobLogPage() *JobLogPage {
+	if x != nil {
+		if x, ok := x.Body.(*Frame_JobLogPage); ok {
+			return x.JobLogPage
+		}
+	}
+	return nil
+}
+
 func (x *Frame) GetAgentCommand() *AgentCommand {
 	if x != nil {
 		if x, ok := x.Body.(*Frame_AgentCommand); ok {
@@ -1084,6 +1114,21 @@ type Frame_JobLog struct {
 	JobLog *JobLog `protobuf:"bytes,63,opt,name=job_log,json=jobLog,proto3,oneof"`
 }
 
+type Frame_ExecResult struct {
+	// How an Exec went (agent -> hub).
+	ExecResult *ExecResult `protobuf:"bytes,64,opt,name=exec_result,json=execResult,proto3,oneof"`
+}
+
+type Frame_FileResult struct {
+	// How a FileOp went (agent -> hub).
+	FileResult *FileResult `protobuf:"bytes,65,opt,name=file_result,json=fileResult,proto3,oneof"`
+}
+
+type Frame_JobLogPage struct {
+	// A page of a job's log file (agent -> hub).
+	JobLogPage *JobLogPage `protobuf:"bytes,66,opt,name=job_log_page,json=jobLogPage,proto3,oneof"`
+}
+
 type Frame_AgentCommand struct {
 	// Hub -> agent
 	AgentCommand *AgentCommand `protobuf:"bytes,60,opt,name=agent_command,json=agentCommand,proto3,oneof"` // Also reuses approval_decision (hub -> agent).
@@ -1164,6 +1209,12 @@ func (*Frame_SyncResult) isFrame_Body() {}
 func (*Frame_JobReport) isFrame_Body() {}
 
 func (*Frame_JobLog) isFrame_Body() {}
+
+func (*Frame_ExecResult) isFrame_Body() {}
+
+func (*Frame_FileResult) isFrame_Body() {}
+
+func (*Frame_JobLogPage) isFrame_Body() {}
 
 func (*Frame_AgentCommand) isFrame_Body() {}
 
@@ -4215,6 +4266,9 @@ type AgentCommand struct {
 	//	*AgentCommand_HistoryAck_
 	//	*AgentCommand_SyncProject_
 	//	*AgentCommand_Job
+	//	*AgentCommand_Exec_
+	//	*AgentCommand_File
+	//	*AgentCommand_LogQuery
 	Op            isAgentCommand_Op `protobuf_oneof:"op"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4437,6 +4491,33 @@ func (x *AgentCommand) GetJob() *AgentCommand_JobCommand {
 	return nil
 }
 
+func (x *AgentCommand) GetExec() *AgentCommand_Exec {
+	if x != nil {
+		if x, ok := x.Op.(*AgentCommand_Exec_); ok {
+			return x.Exec
+		}
+	}
+	return nil
+}
+
+func (x *AgentCommand) GetFile() *AgentCommand_FileOp {
+	if x != nil {
+		if x, ok := x.Op.(*AgentCommand_File); ok {
+			return x.File
+		}
+	}
+	return nil
+}
+
+func (x *AgentCommand) GetLogQuery() *AgentCommand_JobLogQuery {
+	if x != nil {
+		if x, ok := x.Op.(*AgentCommand_LogQuery); ok {
+			return x.LogQuery
+		}
+	}
+	return nil
+}
+
 type isAgentCommand_Op interface {
 	isAgentCommand_Op()
 }
@@ -4538,6 +4619,21 @@ type AgentCommand_Job struct {
 	Job *AgentCommand_JobCommand `protobuf:"bytes,20,opt,name=job,proto3,oneof"`
 }
 
+type AgentCommand_Exec_ struct {
+	// Run a short command and capture its output; answered with an ExecResult.
+	Exec *AgentCommand_Exec `protobuf:"bytes,21,opt,name=exec,proto3,oneof"`
+}
+
+type AgentCommand_File struct {
+	// Read, write or edit one file; answered with a FileResult.
+	File *AgentCommand_FileOp `protobuf:"bytes,22,opt,name=file,proto3,oneof"`
+}
+
+type AgentCommand_LogQuery struct {
+	// Page or filter a job's log file; answered with a JobLogPage.
+	LogQuery *AgentCommand_JobLogQuery `protobuf:"bytes,23,opt,name=log_query,json=logQuery,proto3,oneof"`
+}
+
 func (*AgentCommand_Start) isAgentCommand_Op() {}
 
 func (*AgentCommand_Send) isAgentCommand_Op() {}
@@ -4577,6 +4673,12 @@ func (*AgentCommand_HistoryAck_) isAgentCommand_Op() {}
 func (*AgentCommand_SyncProject_) isAgentCommand_Op() {}
 
 func (*AgentCommand_Job) isAgentCommand_Op() {}
+
+func (*AgentCommand_Exec_) isAgentCommand_Op() {}
+
+func (*AgentCommand_File) isAgentCommand_Op() {}
+
+func (*AgentCommand_LogQuery) isAgentCommand_Op() {}
 
 // A folder on a node the hub keeps copies of. GET /api/v1/codebases.
 type Codebase struct {
@@ -7730,6 +7832,454 @@ func (x *SyncResult) GetChanged() bool {
 	return false
 }
 
+// ExecResult is how an AgentCommand.Exec went. The top-level fields are the
+// whole run: the last step's exit code, and every step's output joined.
+type ExecResult struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ExitCode int32                  `protobuf:"varint,2,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	Stdout   string                 `protobuf:"bytes,3,opt,name=stdout,proto3" json:"stdout,omitempty"`
+	Stderr   string                 `protobuf:"bytes,4,opt,name=stderr,proto3" json:"stderr,omitempty"`
+	// Output passed max_bytes and what is over it was dropped.
+	Truncated bool `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// The run passed its timeout and the agent killed it.
+	TimedOut   bool  `protobuf:"varint,6,opt,name=timed_out,json=timedOut,proto3" json:"timed_out,omitempty"`
+	DurationMs int64 `protobuf:"varint,7,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	// Set when nothing could be run at all (no such folder, no shell).
+	Error         string      `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
+	Steps         []*ExecStep `protobuf:"bytes,9,rep,name=steps,proto3" json:"steps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecResult) Reset() {
+	*x = ExecResult{}
+	mi := &file_tether_v1_tether_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecResult) ProtoMessage() {}
+
+func (x *ExecResult) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecResult.ProtoReflect.Descriptor instead.
+func (*ExecResult) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *ExecResult) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ExecResult) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *ExecResult) GetStdout() string {
+	if x != nil {
+		return x.Stdout
+	}
+	return ""
+}
+
+func (x *ExecResult) GetStderr() string {
+	if x != nil {
+		return x.Stderr
+	}
+	return ""
+}
+
+func (x *ExecResult) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *ExecResult) GetTimedOut() bool {
+	if x != nil {
+		return x.TimedOut
+	}
+	return false
+}
+
+func (x *ExecResult) GetDurationMs() int64 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+func (x *ExecResult) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *ExecResult) GetSteps() []*ExecStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+type ExecStep struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Command    string                 `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
+	ExitCode   int32                  `protobuf:"varint,2,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	Stdout     string                 `protobuf:"bytes,3,opt,name=stdout,proto3" json:"stdout,omitempty"`
+	Stderr     string                 `protobuf:"bytes,4,opt,name=stderr,proto3" json:"stderr,omitempty"`
+	Truncated  bool                   `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	TimedOut   bool                   `protobuf:"varint,6,opt,name=timed_out,json=timedOut,proto3" json:"timed_out,omitempty"`
+	DurationMs int64                  `protobuf:"varint,7,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	// Not run: an earlier step failed.
+	Skipped       bool   `protobuf:"varint,8,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	Error         string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecStep) Reset() {
+	*x = ExecStep{}
+	mi := &file_tether_v1_tether_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecStep) ProtoMessage() {}
+
+func (x *ExecStep) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecStep.ProtoReflect.Descriptor instead.
+func (*ExecStep) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *ExecStep) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *ExecStep) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *ExecStep) GetStdout() string {
+	if x != nil {
+		return x.Stdout
+	}
+	return ""
+}
+
+func (x *ExecStep) GetStderr() string {
+	if x != nil {
+		return x.Stderr
+	}
+	return ""
+}
+
+func (x *ExecStep) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *ExecStep) GetTimedOut() bool {
+	if x != nil {
+		return x.TimedOut
+	}
+	return false
+}
+
+func (x *ExecStep) GetDurationMs() int64 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+func (x *ExecStep) GetSkipped() bool {
+	if x != nil {
+		return x.Skipped
+	}
+	return false
+}
+
+func (x *ExecStep) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+// FileResult is how an AgentCommand.FileOp went.
+type FileResult struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Ok    bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
+	Error string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	// read: the lines asked for, joined by \n.
+	Content   string `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
+	Truncated bool   `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// The file's size and line count after the operation.
+	Size  int64 `protobuf:"varint,6,opt,name=size,proto3" json:"size,omitempty"`
+	Lines int32 `protobuf:"varint,7,opt,name=lines,proto3" json:"lines,omitempty"`
+	// read: the 1-based line content starts at.
+	FirstLine int32 `protobuf:"varint,8,opt,name=first_line,json=firstLine,proto3" json:"first_line,omitempty"`
+	// edit: how many occurrences were replaced.
+	Replacements int32 `protobuf:"varint,9,opt,name=replacements,proto3" json:"replacements,omitempty"`
+	// The path the node used, after ~ and environment variables.
+	Path          string `protobuf:"bytes,10,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileResult) Reset() {
+	*x = FileResult{}
+	mi := &file_tether_v1_tether_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileResult) ProtoMessage() {}
+
+func (x *FileResult) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileResult.ProtoReflect.Descriptor instead.
+func (*FileResult) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *FileResult) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *FileResult) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *FileResult) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *FileResult) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *FileResult) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *FileResult) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *FileResult) GetLines() int32 {
+	if x != nil {
+		return x.Lines
+	}
+	return 0
+}
+
+func (x *FileResult) GetFirstLine() int32 {
+	if x != nil {
+		return x.FirstLine
+	}
+	return 0
+}
+
+func (x *FileResult) GetReplacements() int32 {
+	if x != nil {
+		return x.Replacements
+	}
+	return 0
+}
+
+func (x *FileResult) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+// JobLogPage answers an AgentCommand.JobLogQuery.
+type JobLogPage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Lines []string               `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
+	// The 1-based line lines[0] is, counting from the start of the file.
+	FirstLine  int32 `protobuf:"varint,3,opt,name=first_line,json=firstLine,proto3" json:"first_line,omitempty"`
+	TotalLines int32 `protobuf:"varint,4,opt,name=total_lines,json=totalLines,proto3" json:"total_lines,omitempty"`
+	// The byte offset just past what was read, for the next since_offset.
+	NextOffset int64  `protobuf:"varint,5,opt,name=next_offset,json=nextOffset,proto3" json:"next_offset,omitempty"`
+	Truncated  bool   `protobuf:"varint,6,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	Error      string `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
+	// How many lines matched, when match was given.
+	Matched       int32 `protobuf:"varint,8,opt,name=matched,proto3" json:"matched,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobLogPage) Reset() {
+	*x = JobLogPage{}
+	mi := &file_tether_v1_tether_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobLogPage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobLogPage) ProtoMessage() {}
+
+func (x *JobLogPage) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobLogPage.ProtoReflect.Descriptor instead.
+func (*JobLogPage) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *JobLogPage) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *JobLogPage) GetLines() []string {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *JobLogPage) GetFirstLine() int32 {
+	if x != nil {
+		return x.FirstLine
+	}
+	return 0
+}
+
+func (x *JobLogPage) GetTotalLines() int32 {
+	if x != nil {
+		return x.TotalLines
+	}
+	return 0
+}
+
+func (x *JobLogPage) GetNextOffset() int64 {
+	if x != nil {
+		return x.NextOffset
+	}
+	return 0
+}
+
+func (x *JobLogPage) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *JobLogPage) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *JobLogPage) GetMatched() int32 {
+	if x != nil {
+		return x.Matched
+	}
+	return 0
+}
+
 type ModeResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Session       string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
@@ -7741,7 +8291,7 @@ type ModeResult struct {
 
 func (x *ModeResult) Reset() {
 	*x = ModeResult{}
-	mi := &file_tether_v1_tether_proto_msgTypes[82]
+	mi := &file_tether_v1_tether_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7753,7 +8303,7 @@ func (x *ModeResult) String() string {
 func (*ModeResult) ProtoMessage() {}
 
 func (x *ModeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[82]
+	mi := &file_tether_v1_tether_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7766,7 +8316,7 @@ func (x *ModeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModeResult.ProtoReflect.Descriptor instead.
 func (*ModeResult) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{82}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ModeResult) GetSession() string {
@@ -7804,7 +8354,7 @@ type ScreenSnapshot struct {
 
 func (x *ScreenSnapshot) Reset() {
 	*x = ScreenSnapshot{}
-	mi := &file_tether_v1_tether_proto_msgTypes[83]
+	mi := &file_tether_v1_tether_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7816,7 +8366,7 @@ func (x *ScreenSnapshot) String() string {
 func (*ScreenSnapshot) ProtoMessage() {}
 
 func (x *ScreenSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[83]
+	mi := &file_tether_v1_tether_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7829,7 +8379,7 @@ func (x *ScreenSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenSnapshot.ProtoReflect.Descriptor instead.
 func (*ScreenSnapshot) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{83}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ScreenSnapshot) GetSession() string {
@@ -7869,7 +8419,7 @@ type ArtifactList struct {
 
 func (x *ArtifactList) Reset() {
 	*x = ArtifactList{}
-	mi := &file_tether_v1_tether_proto_msgTypes[84]
+	mi := &file_tether_v1_tether_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7881,7 +8431,7 @@ func (x *ArtifactList) String() string {
 func (*ArtifactList) ProtoMessage() {}
 
 func (x *ArtifactList) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[84]
+	mi := &file_tether_v1_tether_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7894,7 +8444,7 @@ func (x *ArtifactList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactList.ProtoReflect.Descriptor instead.
 func (*ArtifactList) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{84}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ArtifactList) GetArtifacts() []*Artifact {
@@ -7918,7 +8468,7 @@ type Upload struct {
 
 func (x *Upload) Reset() {
 	*x = Upload{}
-	mi := &file_tether_v1_tether_proto_msgTypes[85]
+	mi := &file_tether_v1_tether_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7930,7 +8480,7 @@ func (x *Upload) String() string {
 func (*Upload) ProtoMessage() {}
 
 func (x *Upload) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[85]
+	mi := &file_tether_v1_tether_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7943,7 +8493,7 @@ func (x *Upload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Upload.ProtoReflect.Descriptor instead.
 func (*Upload) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{85}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *Upload) GetId() string {
@@ -7986,7 +8536,7 @@ type ArtifactLink struct {
 
 func (x *ArtifactLink) Reset() {
 	*x = ArtifactLink{}
-	mi := &file_tether_v1_tether_proto_msgTypes[86]
+	mi := &file_tether_v1_tether_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7998,7 +8548,7 @@ func (x *ArtifactLink) String() string {
 func (*ArtifactLink) ProtoMessage() {}
 
 func (x *ArtifactLink) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[86]
+	mi := &file_tether_v1_tether_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8011,7 +8561,7 @@ func (x *ArtifactLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactLink.ProtoReflect.Descriptor instead.
 func (*ArtifactLink) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{86}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *ArtifactLink) GetUrl() string {
@@ -8046,7 +8596,7 @@ type Page struct {
 
 func (x *Page) Reset() {
 	*x = Page{}
-	mi := &file_tether_v1_tether_proto_msgTypes[87]
+	mi := &file_tether_v1_tether_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8058,7 +8608,7 @@ func (x *Page) String() string {
 func (*Page) ProtoMessage() {}
 
 func (x *Page) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[87]
+	mi := &file_tether_v1_tether_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8071,7 +8621,7 @@ func (x *Page) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Page.ProtoReflect.Descriptor instead.
 func (*Page) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{87}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *Page) GetSession() string {
@@ -8133,7 +8683,7 @@ type PageList struct {
 
 func (x *PageList) Reset() {
 	*x = PageList{}
-	mi := &file_tether_v1_tether_proto_msgTypes[88]
+	mi := &file_tether_v1_tether_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8145,7 +8695,7 @@ func (x *PageList) String() string {
 func (*PageList) ProtoMessage() {}
 
 func (x *PageList) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[88]
+	mi := &file_tether_v1_tether_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8158,7 +8708,7 @@ func (x *PageList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageList.ProtoReflect.Descriptor instead.
 func (*PageList) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{88}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *PageList) GetPages() []*Page {
@@ -8204,7 +8754,7 @@ type Chat struct {
 
 func (x *Chat) Reset() {
 	*x = Chat{}
-	mi := &file_tether_v1_tether_proto_msgTypes[89]
+	mi := &file_tether_v1_tether_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8216,7 +8766,7 @@ func (x *Chat) String() string {
 func (*Chat) ProtoMessage() {}
 
 func (x *Chat) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[89]
+	mi := &file_tether_v1_tether_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8229,7 +8779,7 @@ func (x *Chat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chat.ProtoReflect.Descriptor instead.
 func (*Chat) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{89}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *Chat) GetId() string {
@@ -8365,7 +8915,7 @@ type ChatTarget struct {
 
 func (x *ChatTarget) Reset() {
 	*x = ChatTarget{}
-	mi := &file_tether_v1_tether_proto_msgTypes[90]
+	mi := &file_tether_v1_tether_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8377,7 +8927,7 @@ func (x *ChatTarget) String() string {
 func (*ChatTarget) ProtoMessage() {}
 
 func (x *ChatTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[90]
+	mi := &file_tether_v1_tether_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8390,7 +8940,7 @@ func (x *ChatTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatTarget.ProtoReflect.Descriptor instead.
 func (*ChatTarget) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{90}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *ChatTarget) GetMode() string {
@@ -8448,7 +8998,7 @@ type ChatLink struct {
 
 func (x *ChatLink) Reset() {
 	*x = ChatLink{}
-	mi := &file_tether_v1_tether_proto_msgTypes[91]
+	mi := &file_tether_v1_tether_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8460,7 +9010,7 @@ func (x *ChatLink) String() string {
 func (*ChatLink) ProtoMessage() {}
 
 func (x *ChatLink) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[91]
+	mi := &file_tether_v1_tether_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8473,7 +9023,7 @@ func (x *ChatLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatLink.ProtoReflect.Descriptor instead.
 func (*ChatLink) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{91}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *ChatLink) GetSession() string {
@@ -8522,7 +9072,7 @@ type CreateChat struct {
 
 func (x *CreateChat) Reset() {
 	*x = CreateChat{}
-	mi := &file_tether_v1_tether_proto_msgTypes[92]
+	mi := &file_tether_v1_tether_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8534,7 +9084,7 @@ func (x *CreateChat) String() string {
 func (*CreateChat) ProtoMessage() {}
 
 func (x *CreateChat) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[92]
+	mi := &file_tether_v1_tether_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8547,7 +9097,7 @@ func (x *CreateChat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateChat.ProtoReflect.Descriptor instead.
 func (*CreateChat) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{92}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *CreateChat) GetPrompt() string {
@@ -8640,7 +9190,7 @@ type UpdateChat struct {
 
 func (x *UpdateChat) Reset() {
 	*x = UpdateChat{}
-	mi := &file_tether_v1_tether_proto_msgTypes[93]
+	mi := &file_tether_v1_tether_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8652,7 +9202,7 @@ func (x *UpdateChat) String() string {
 func (*UpdateChat) ProtoMessage() {}
 
 func (x *UpdateChat) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[93]
+	mi := &file_tether_v1_tether_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8665,7 +9215,7 @@ func (x *UpdateChat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateChat.ProtoReflect.Descriptor instead.
 func (*UpdateChat) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{93}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *UpdateChat) GetTitle() string {
@@ -8704,7 +9254,7 @@ type SetChatTarget struct {
 
 func (x *SetChatTarget) Reset() {
 	*x = SetChatTarget{}
-	mi := &file_tether_v1_tether_proto_msgTypes[94]
+	mi := &file_tether_v1_tether_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8716,7 +9266,7 @@ func (x *SetChatTarget) String() string {
 func (*SetChatTarget) ProtoMessage() {}
 
 func (x *SetChatTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[94]
+	mi := &file_tether_v1_tether_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8729,7 +9279,7 @@ func (x *SetChatTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetChatTarget.ProtoReflect.Descriptor instead.
 func (*SetChatTarget) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{94}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *SetChatTarget) GetTarget() *ChatTarget {
@@ -8765,7 +9315,7 @@ type LinkSession struct {
 
 func (x *LinkSession) Reset() {
 	*x = LinkSession{}
-	mi := &file_tether_v1_tether_proto_msgTypes[95]
+	mi := &file_tether_v1_tether_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8777,7 +9327,7 @@ func (x *LinkSession) String() string {
 func (*LinkSession) ProtoMessage() {}
 
 func (x *LinkSession) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[95]
+	mi := &file_tether_v1_tether_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8790,7 +9340,7 @@ func (x *LinkSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkSession.ProtoReflect.Descriptor instead.
 func (*LinkSession) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{95}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *LinkSession) GetSession() string {
@@ -8823,7 +9373,7 @@ type ChatList struct {
 
 func (x *ChatList) Reset() {
 	*x = ChatList{}
-	mi := &file_tether_v1_tether_proto_msgTypes[96]
+	mi := &file_tether_v1_tether_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8835,7 +9385,7 @@ func (x *ChatList) String() string {
 func (*ChatList) ProtoMessage() {}
 
 func (x *ChatList) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[96]
+	mi := &file_tether_v1_tether_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8848,7 +9398,7 @@ func (x *ChatList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatList.ProtoReflect.Descriptor instead.
 func (*ChatList) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{96}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *ChatList) GetChats() []*Chat {
@@ -8873,7 +9423,7 @@ type ChatMessage struct {
 
 func (x *ChatMessage) Reset() {
 	*x = ChatMessage{}
-	mi := &file_tether_v1_tether_proto_msgTypes[97]
+	mi := &file_tether_v1_tether_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8885,7 +9435,7 @@ func (x *ChatMessage) String() string {
 func (*ChatMessage) ProtoMessage() {}
 
 func (x *ChatMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[97]
+	mi := &file_tether_v1_tether_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8898,7 +9448,7 @@ func (x *ChatMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatMessage.ProtoReflect.Descriptor instead.
 func (*ChatMessage) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{97}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *ChatMessage) GetSession() string {
@@ -8948,7 +9498,7 @@ type ChatNote struct {
 
 func (x *ChatNote) Reset() {
 	*x = ChatNote{}
-	mi := &file_tether_v1_tether_proto_msgTypes[98]
+	mi := &file_tether_v1_tether_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8960,7 +9510,7 @@ func (x *ChatNote) String() string {
 func (*ChatNote) ProtoMessage() {}
 
 func (x *ChatNote) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[98]
+	mi := &file_tether_v1_tether_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8973,7 +9523,7 @@ func (x *ChatNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatNote.ProtoReflect.Descriptor instead.
 func (*ChatNote) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{98}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *ChatNote) GetKind() string {
@@ -9010,7 +9560,7 @@ type ChatContext struct {
 
 func (x *ChatContext) Reset() {
 	*x = ChatContext{}
-	mi := &file_tether_v1_tether_proto_msgTypes[99]
+	mi := &file_tether_v1_tether_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9022,7 +9572,7 @@ func (x *ChatContext) String() string {
 func (*ChatContext) ProtoMessage() {}
 
 func (x *ChatContext) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[99]
+	mi := &file_tether_v1_tether_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9035,7 +9585,7 @@ func (x *ChatContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatContext.ProtoReflect.Descriptor instead.
 func (*ChatContext) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{99}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *ChatContext) GetChat() *Chat {
@@ -9078,7 +9628,7 @@ type TargetCandidate struct {
 
 func (x *TargetCandidate) Reset() {
 	*x = TargetCandidate{}
-	mi := &file_tether_v1_tether_proto_msgTypes[100]
+	mi := &file_tether_v1_tether_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9090,7 +9640,7 @@ func (x *TargetCandidate) String() string {
 func (*TargetCandidate) ProtoMessage() {}
 
 func (x *TargetCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[100]
+	mi := &file_tether_v1_tether_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9103,7 +9653,7 @@ func (x *TargetCandidate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetCandidate.ProtoReflect.Descriptor instead.
 func (*TargetCandidate) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{100}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *TargetCandidate) GetNode() string {
@@ -9174,7 +9724,7 @@ type TargetSuggestions struct {
 
 func (x *TargetSuggestions) Reset() {
 	*x = TargetSuggestions{}
-	mi := &file_tether_v1_tether_proto_msgTypes[101]
+	mi := &file_tether_v1_tether_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9186,7 +9736,7 @@ func (x *TargetSuggestions) String() string {
 func (*TargetSuggestions) ProtoMessage() {}
 
 func (x *TargetSuggestions) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[101]
+	mi := &file_tether_v1_tether_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9199,7 +9749,7 @@ func (x *TargetSuggestions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetSuggestions.ProtoReflect.Descriptor instead.
 func (*TargetSuggestions) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{101}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *TargetSuggestions) GetCandidates() []*TargetCandidate {
@@ -9230,7 +9780,7 @@ type UpdateAsset struct {
 
 func (x *UpdateAsset) Reset() {
 	*x = UpdateAsset{}
-	mi := &file_tether_v1_tether_proto_msgTypes[102]
+	mi := &file_tether_v1_tether_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9242,7 +9792,7 @@ func (x *UpdateAsset) String() string {
 func (*UpdateAsset) ProtoMessage() {}
 
 func (x *UpdateAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[102]
+	mi := &file_tether_v1_tether_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9255,7 +9805,7 @@ func (x *UpdateAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAsset.ProtoReflect.Descriptor instead.
 func (*UpdateAsset) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{102}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *UpdateAsset) GetName() string {
@@ -9311,7 +9861,7 @@ type UpdateManifest struct {
 
 func (x *UpdateManifest) Reset() {
 	*x = UpdateManifest{}
-	mi := &file_tether_v1_tether_proto_msgTypes[103]
+	mi := &file_tether_v1_tether_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9323,7 +9873,7 @@ func (x *UpdateManifest) String() string {
 func (*UpdateManifest) ProtoMessage() {}
 
 func (x *UpdateManifest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[103]
+	mi := &file_tether_v1_tether_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9336,7 +9886,7 @@ func (x *UpdateManifest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateManifest.ProtoReflect.Descriptor instead.
 func (*UpdateManifest) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{103}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *UpdateManifest) GetVersion() string {
@@ -9412,7 +9962,7 @@ type HistoryPosition struct {
 
 func (x *HistoryPosition) Reset() {
 	*x = HistoryPosition{}
-	mi := &file_tether_v1_tether_proto_msgTypes[104]
+	mi := &file_tether_v1_tether_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9424,7 +9974,7 @@ func (x *HistoryPosition) String() string {
 func (*HistoryPosition) ProtoMessage() {}
 
 func (x *HistoryPosition) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[104]
+	mi := &file_tether_v1_tether_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9437,7 +9987,7 @@ func (x *HistoryPosition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryPosition.ProtoReflect.Descriptor instead.
 func (*HistoryPosition) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{104}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *HistoryPosition) GetSession() string {
@@ -9494,7 +10044,7 @@ type HistoryChunk struct {
 
 func (x *HistoryChunk) Reset() {
 	*x = HistoryChunk{}
-	mi := &file_tether_v1_tether_proto_msgTypes[105]
+	mi := &file_tether_v1_tether_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9506,7 +10056,7 @@ func (x *HistoryChunk) String() string {
 func (*HistoryChunk) ProtoMessage() {}
 
 func (x *HistoryChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[105]
+	mi := &file_tether_v1_tether_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9519,7 +10069,7 @@ func (x *HistoryChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryChunk.ProtoReflect.Descriptor instead.
 func (*HistoryChunk) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{105}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *HistoryChunk) GetSession() string {
@@ -9580,7 +10130,7 @@ type HistorySynced struct {
 
 func (x *HistorySynced) Reset() {
 	*x = HistorySynced{}
-	mi := &file_tether_v1_tether_proto_msgTypes[106]
+	mi := &file_tether_v1_tether_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9592,7 +10142,7 @@ func (x *HistorySynced) String() string {
 func (*HistorySynced) ProtoMessage() {}
 
 func (x *HistorySynced) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[106]
+	mi := &file_tether_v1_tether_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9605,7 +10155,7 @@ func (x *HistorySynced) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistorySynced.ProtoReflect.Descriptor instead.
 func (*HistorySynced) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{106}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *HistorySynced) GetAtMs() int64 {
@@ -9642,7 +10192,7 @@ type HistoryEvent struct {
 
 func (x *HistoryEvent) Reset() {
 	*x = HistoryEvent{}
-	mi := &file_tether_v1_tether_proto_msgTypes[107]
+	mi := &file_tether_v1_tether_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9654,7 +10204,7 @@ func (x *HistoryEvent) String() string {
 func (*HistoryEvent) ProtoMessage() {}
 
 func (x *HistoryEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[107]
+	mi := &file_tether_v1_tether_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9667,7 +10217,7 @@ func (x *HistoryEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryEvent.ProtoReflect.Descriptor instead.
 func (*HistoryEvent) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{107}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *HistoryEvent) GetSeq() uint64 {
@@ -9776,7 +10326,7 @@ type HistoryPage struct {
 
 func (x *HistoryPage) Reset() {
 	*x = HistoryPage{}
-	mi := &file_tether_v1_tether_proto_msgTypes[108]
+	mi := &file_tether_v1_tether_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9788,7 +10338,7 @@ func (x *HistoryPage) String() string {
 func (*HistoryPage) ProtoMessage() {}
 
 func (x *HistoryPage) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[108]
+	mi := &file_tether_v1_tether_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9801,7 +10351,7 @@ func (x *HistoryPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryPage.ProtoReflect.Descriptor instead.
 func (*HistoryPage) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{108}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *HistoryPage) GetEvents() []*HistoryEvent {
@@ -9852,7 +10402,7 @@ type HistoryHit struct {
 
 func (x *HistoryHit) Reset() {
 	*x = HistoryHit{}
-	mi := &file_tether_v1_tether_proto_msgTypes[109]
+	mi := &file_tether_v1_tether_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9864,7 +10414,7 @@ func (x *HistoryHit) String() string {
 func (*HistoryHit) ProtoMessage() {}
 
 func (x *HistoryHit) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[109]
+	mi := &file_tether_v1_tether_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9877,7 +10427,7 @@ func (x *HistoryHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryHit.ProtoReflect.Descriptor instead.
 func (*HistoryHit) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{109}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *HistoryHit) GetEvent() *HistoryEvent {
@@ -9910,7 +10460,7 @@ type HistorySearch struct {
 
 func (x *HistorySearch) Reset() {
 	*x = HistorySearch{}
-	mi := &file_tether_v1_tether_proto_msgTypes[110]
+	mi := &file_tether_v1_tether_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9922,7 +10472,7 @@ func (x *HistorySearch) String() string {
 func (*HistorySearch) ProtoMessage() {}
 
 func (x *HistorySearch) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[110]
+	mi := &file_tether_v1_tether_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9935,7 +10485,7 @@ func (x *HistorySearch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistorySearch.ProtoReflect.Descriptor instead.
 func (*HistorySearch) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{110}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *HistorySearch) GetHits() []*HistoryHit {
@@ -9959,7 +10509,7 @@ type HistoryChanges struct {
 
 func (x *HistoryChanges) Reset() {
 	*x = HistoryChanges{}
-	mi := &file_tether_v1_tether_proto_msgTypes[111]
+	mi := &file_tether_v1_tether_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9971,7 +10521,7 @@ func (x *HistoryChanges) String() string {
 func (*HistoryChanges) ProtoMessage() {}
 
 func (x *HistoryChanges) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[111]
+	mi := &file_tether_v1_tether_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9984,7 +10534,7 @@ func (x *HistoryChanges) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryChanges.ProtoReflect.Descriptor instead.
 func (*HistoryChanges) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{111}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *HistoryChanges) GetEvents() []*HistoryEvent {
@@ -10028,7 +10578,7 @@ type HistoryNodeStatus struct {
 
 func (x *HistoryNodeStatus) Reset() {
 	*x = HistoryNodeStatus{}
-	mi := &file_tether_v1_tether_proto_msgTypes[112]
+	mi := &file_tether_v1_tether_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10040,7 +10590,7 @@ func (x *HistoryNodeStatus) String() string {
 func (*HistoryNodeStatus) ProtoMessage() {}
 
 func (x *HistoryNodeStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[112]
+	mi := &file_tether_v1_tether_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10053,7 +10603,7 @@ func (x *HistoryNodeStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryNodeStatus.ProtoReflect.Descriptor instead.
 func (*HistoryNodeStatus) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{112}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *HistoryNodeStatus) GetNode() string {
@@ -10102,7 +10652,7 @@ type HistoryStatus struct {
 
 func (x *HistoryStatus) Reset() {
 	*x = HistoryStatus{}
-	mi := &file_tether_v1_tether_proto_msgTypes[113]
+	mi := &file_tether_v1_tether_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10114,7 +10664,7 @@ func (x *HistoryStatus) String() string {
 func (*HistoryStatus) ProtoMessage() {}
 
 func (x *HistoryStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[113]
+	mi := &file_tether_v1_tether_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10127,7 +10677,7 @@ func (x *HistoryStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryStatus.ProtoReflect.Descriptor instead.
 func (*HistoryStatus) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{113}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *HistoryStatus) GetNodes() []*HistoryNodeStatus {
@@ -10159,7 +10709,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_tether_v1_tether_proto_msgTypes[114]
+	mi := &file_tether_v1_tether_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10171,7 +10721,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[114]
+	mi := &file_tether_v1_tether_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10184,7 +10734,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{114}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{118}
 }
 
 // A key from a project's sealed setup file (PUT /api/v1/projects/{repo}/files),
@@ -10202,7 +10752,7 @@ type EnvRef struct {
 
 func (x *EnvRef) Reset() {
 	*x = EnvRef{}
-	mi := &file_tether_v1_tether_proto_msgTypes[115]
+	mi := &file_tether_v1_tether_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10214,7 +10764,7 @@ func (x *EnvRef) String() string {
 func (*EnvRef) ProtoMessage() {}
 
 func (x *EnvRef) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[115]
+	mi := &file_tether_v1_tether_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10227,7 +10777,7 @@ func (x *EnvRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvRef.ProtoReflect.Descriptor instead.
 func (*EnvRef) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{115}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *EnvRef) GetRepo() string {
@@ -10281,7 +10831,7 @@ type JobSpec struct {
 
 func (x *JobSpec) Reset() {
 	*x = JobSpec{}
-	mi := &file_tether_v1_tether_proto_msgTypes[116]
+	mi := &file_tether_v1_tether_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10293,7 +10843,7 @@ func (x *JobSpec) String() string {
 func (*JobSpec) ProtoMessage() {}
 
 func (x *JobSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[116]
+	mi := &file_tether_v1_tether_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10306,7 +10856,7 @@ func (x *JobSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobSpec.ProtoReflect.Descriptor instead.
 func (*JobSpec) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{116}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *JobSpec) GetName() string {
@@ -10426,7 +10976,7 @@ type Job struct {
 
 func (x *Job) Reset() {
 	*x = Job{}
-	mi := &file_tether_v1_tether_proto_msgTypes[117]
+	mi := &file_tether_v1_tether_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10438,7 +10988,7 @@ func (x *Job) String() string {
 func (*Job) ProtoMessage() {}
 
 func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[117]
+	mi := &file_tether_v1_tether_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10451,7 +11001,7 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Job.ProtoReflect.Descriptor instead.
 func (*Job) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{117}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *Job) GetId() string {
@@ -10561,7 +11111,7 @@ type JobList struct {
 
 func (x *JobList) Reset() {
 	*x = JobList{}
-	mi := &file_tether_v1_tether_proto_msgTypes[118]
+	mi := &file_tether_v1_tether_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10573,7 +11123,7 @@ func (x *JobList) String() string {
 func (*JobList) ProtoMessage() {}
 
 func (x *JobList) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[118]
+	mi := &file_tether_v1_tether_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10586,7 +11136,7 @@ func (x *JobList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobList.ProtoReflect.Descriptor instead.
 func (*JobList) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{118}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *JobList) GetJobs() []*Job {
@@ -10607,7 +11157,7 @@ type JobReport struct {
 
 func (x *JobReport) Reset() {
 	*x = JobReport{}
-	mi := &file_tether_v1_tether_proto_msgTypes[119]
+	mi := &file_tether_v1_tether_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10619,7 +11169,7 @@ func (x *JobReport) String() string {
 func (*JobReport) ProtoMessage() {}
 
 func (x *JobReport) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[119]
+	mi := &file_tether_v1_tether_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10632,7 +11182,7 @@ func (x *JobReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobReport.ProtoReflect.Descriptor instead.
 func (*JobReport) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{119}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *JobReport) GetJobs() []*Job {
@@ -10661,7 +11211,7 @@ type JobLog struct {
 
 func (x *JobLog) Reset() {
 	*x = JobLog{}
-	mi := &file_tether_v1_tether_proto_msgTypes[120]
+	mi := &file_tether_v1_tether_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10673,7 +11223,7 @@ func (x *JobLog) String() string {
 func (*JobLog) ProtoMessage() {}
 
 func (x *JobLog) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[120]
+	mi := &file_tether_v1_tether_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10686,7 +11236,7 @@ func (x *JobLog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobLog.ProtoReflect.Descriptor instead.
 func (*JobLog) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{120}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *JobLog) GetJob() string {
@@ -10721,7 +11271,7 @@ type JobLogTail struct {
 
 func (x *JobLogTail) Reset() {
 	*x = JobLogTail{}
-	mi := &file_tether_v1_tether_proto_msgTypes[121]
+	mi := &file_tether_v1_tether_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10733,7 +11283,7 @@ func (x *JobLogTail) String() string {
 func (*JobLogTail) ProtoMessage() {}
 
 func (x *JobLogTail) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[121]
+	mi := &file_tether_v1_tether_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10746,7 +11296,7 @@ func (x *JobLogTail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobLogTail.ProtoReflect.Descriptor instead.
 func (*JobLogTail) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{121}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *JobLogTail) GetJob() string {
@@ -10761,6 +11311,388 @@ func (x *JobLogTail) GetLines() []string {
 		return x.Lines
 	}
 	return nil
+}
+
+// Exec runs one or more short commands in cwd and captures their output,
+// without making a job. The agent kills a step that outlasts its timeout.
+type AgentCommand_Exec struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Echoed in the ExecResult.
+	Id  string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Cwd string `protobuf:"bytes,2,opt,name=cwd,proto3" json:"cwd,omitempty"`
+	// Run in order, each in its own shell. One command is one step.
+	Steps []string `protobuf:"bytes,3,rep,name=steps,proto3" json:"steps,omitempty"`
+	// Keep going after a step fails; by default the rest are skipped.
+	ContinueOnError bool `protobuf:"varint,4,opt,name=continue_on_error,json=continueOnError,proto3" json:"continue_on_error,omitempty"`
+	// Whole-run limit; the agent kills what is still running when it passes.
+	TimeoutSeconds int32             `protobuf:"varint,5,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	Stdin          string            `protobuf:"bytes,6,opt,name=stdin,proto3" json:"stdin,omitempty"`
+	Env            map[string]string `protobuf:"bytes,7,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Values for the hub-resolved secret references; never written to disk
+	// and redacted from the result by the hub.
+	SecretEnv map[string]string `protobuf:"bytes,8,rep,name=secret_env,json=secretEnv,proto3" json:"secret_env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Per-stream byte cap; what is over it is dropped and flagged.
+	MaxBytes int64 `protobuf:"varint,9,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	// Fail a pipeline whose earlier stage failed (bash -o pipefail where a
+	// POSIX shell has it). Default on.
+	Pipefail      bool `protobuf:"varint,10,opt,name=pipefail,proto3" json:"pipefail,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentCommand_Exec) Reset() {
+	*x = AgentCommand_Exec{}
+	mi := &file_tether_v1_tether_proto_msgTypes[127]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentCommand_Exec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentCommand_Exec) ProtoMessage() {}
+
+func (x *AgentCommand_Exec) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[127]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentCommand_Exec.ProtoReflect.Descriptor instead.
+func (*AgentCommand_Exec) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 0}
+}
+
+func (x *AgentCommand_Exec) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AgentCommand_Exec) GetCwd() string {
+	if x != nil {
+		return x.Cwd
+	}
+	return ""
+}
+
+func (x *AgentCommand_Exec) GetSteps() []string {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *AgentCommand_Exec) GetContinueOnError() bool {
+	if x != nil {
+		return x.ContinueOnError
+	}
+	return false
+}
+
+func (x *AgentCommand_Exec) GetTimeoutSeconds() int32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+func (x *AgentCommand_Exec) GetStdin() string {
+	if x != nil {
+		return x.Stdin
+	}
+	return ""
+}
+
+func (x *AgentCommand_Exec) GetEnv() map[string]string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *AgentCommand_Exec) GetSecretEnv() map[string]string {
+	if x != nil {
+		return x.SecretEnv
+	}
+	return nil
+}
+
+func (x *AgentCommand_Exec) GetMaxBytes() int64 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
+}
+
+func (x *AgentCommand_Exec) GetPipefail() bool {
+	if x != nil {
+		return x.Pipefail
+	}
+	return false
+}
+
+// FileOp reads, writes or edits one file on the node.
+type AgentCommand_FileOp struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Echoed in the FileResult.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// read, write or edit.
+	Op   string `protobuf:"bytes,2,opt,name=op,proto3" json:"op,omitempty"`
+	Path string `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
+	// write: the whole new content.
+	Content string `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
+	// edit: the text to find, and what replaces it.
+	OldString string `protobuf:"bytes,5,opt,name=old_string,json=oldString,proto3" json:"old_string,omitempty"`
+	NewString string `protobuf:"bytes,6,opt,name=new_string,json=newString,proto3" json:"new_string,omitempty"`
+	// read: the first line (1-based) and how many lines.
+	Offset int32 `protobuf:"varint,7,opt,name=offset,proto3" json:"offset,omitempty"`
+	Limit  int32 `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
+	// write: the file's mode, 0 for 0644.
+	Mode     uint32 `protobuf:"varint,9,opt,name=mode,proto3" json:"mode,omitempty"`
+	MaxBytes int64  `protobuf:"varint,10,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	// edit: replace every occurrence instead of refusing an ambiguous match.
+	ReplaceAll bool `protobuf:"varint,11,opt,name=replace_all,json=replaceAll,proto3" json:"replace_all,omitempty"`
+	// write: append instead of replacing the file.
+	Append        bool `protobuf:"varint,12,opt,name=append,proto3" json:"append,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentCommand_FileOp) Reset() {
+	*x = AgentCommand_FileOp{}
+	mi := &file_tether_v1_tether_proto_msgTypes[128]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentCommand_FileOp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentCommand_FileOp) ProtoMessage() {}
+
+func (x *AgentCommand_FileOp) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[128]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentCommand_FileOp.ProtoReflect.Descriptor instead.
+func (*AgentCommand_FileOp) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 1}
+}
+
+func (x *AgentCommand_FileOp) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetOp() string {
+	if x != nil {
+		return x.Op
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetOldString() string {
+	if x != nil {
+		return x.OldString
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetNewString() string {
+	if x != nil {
+		return x.NewString
+	}
+	return ""
+}
+
+func (x *AgentCommand_FileOp) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *AgentCommand_FileOp) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *AgentCommand_FileOp) GetMode() uint32 {
+	if x != nil {
+		return x.Mode
+	}
+	return 0
+}
+
+func (x *AgentCommand_FileOp) GetMaxBytes() int64 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
+}
+
+func (x *AgentCommand_FileOp) GetReplaceAll() bool {
+	if x != nil {
+		return x.ReplaceAll
+	}
+	return false
+}
+
+func (x *AgentCommand_FileOp) GetAppend() bool {
+	if x != nil {
+		return x.Append
+	}
+	return false
+}
+
+// JobLogQuery pages or filters a job's whole log file on the node, which
+// keeps far more than the tail the hub holds.
+type AgentCommand_JobLogQuery struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Echoed in the JobLogPage.
+	Id  string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Job string `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	// The first lines (head) or the last ones (tail); offset+limit pages
+	// from the start; since_offset continues from a byte offset.
+	Head   int32 `protobuf:"varint,3,opt,name=head,proto3" json:"head,omitempty"`
+	Tail   int32 `protobuf:"varint,4,opt,name=tail,proto3" json:"tail,omitempty"`
+	Offset int32 `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
+	Limit  int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Only lines matching this regular expression.
+	Match         string `protobuf:"bytes,7,opt,name=match,proto3" json:"match,omitempty"`
+	SinceOffset   int64  `protobuf:"varint,8,opt,name=since_offset,json=sinceOffset,proto3" json:"since_offset,omitempty"`
+	MaxBytes      int64  `protobuf:"varint,9,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentCommand_JobLogQuery) Reset() {
+	*x = AgentCommand_JobLogQuery{}
+	mi := &file_tether_v1_tether_proto_msgTypes[129]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentCommand_JobLogQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentCommand_JobLogQuery) ProtoMessage() {}
+
+func (x *AgentCommand_JobLogQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_v1_tether_proto_msgTypes[129]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentCommand_JobLogQuery.ProtoReflect.Descriptor instead.
+func (*AgentCommand_JobLogQuery) Descriptor() ([]byte, []int) {
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 2}
+}
+
+func (x *AgentCommand_JobLogQuery) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AgentCommand_JobLogQuery) GetJob() string {
+	if x != nil {
+		return x.Job
+	}
+	return ""
+}
+
+func (x *AgentCommand_JobLogQuery) GetHead() int32 {
+	if x != nil {
+		return x.Head
+	}
+	return 0
+}
+
+func (x *AgentCommand_JobLogQuery) GetTail() int32 {
+	if x != nil {
+		return x.Tail
+	}
+	return 0
+}
+
+func (x *AgentCommand_JobLogQuery) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *AgentCommand_JobLogQuery) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *AgentCommand_JobLogQuery) GetMatch() string {
+	if x != nil {
+		return x.Match
+	}
+	return ""
+}
+
+func (x *AgentCommand_JobLogQuery) GetSinceOffset() int64 {
+	if x != nil {
+		return x.SinceOffset
+	}
+	return 0
+}
+
+func (x *AgentCommand_JobLogQuery) GetMaxBytes() int64 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
 }
 
 type AgentCommand_JobCommand struct {
@@ -10779,7 +11711,7 @@ type AgentCommand_JobCommand struct {
 
 func (x *AgentCommand_JobCommand) Reset() {
 	*x = AgentCommand_JobCommand{}
-	mi := &file_tether_v1_tether_proto_msgTypes[123]
+	mi := &file_tether_v1_tether_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10791,7 +11723,7 @@ func (x *AgentCommand_JobCommand) String() string {
 func (*AgentCommand_JobCommand) ProtoMessage() {}
 
 func (x *AgentCommand_JobCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[123]
+	mi := &file_tether_v1_tether_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10804,7 +11736,7 @@ func (x *AgentCommand_JobCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_JobCommand.ProtoReflect.Descriptor instead.
 func (*AgentCommand_JobCommand) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 0}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 3}
 }
 
 func (x *AgentCommand_JobCommand) GetId() string {
@@ -10858,7 +11790,7 @@ type AgentCommand_SyncProject struct {
 
 func (x *AgentCommand_SyncProject) Reset() {
 	*x = AgentCommand_SyncProject{}
-	mi := &file_tether_v1_tether_proto_msgTypes[124]
+	mi := &file_tether_v1_tether_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10870,7 +11802,7 @@ func (x *AgentCommand_SyncProject) String() string {
 func (*AgentCommand_SyncProject) ProtoMessage() {}
 
 func (x *AgentCommand_SyncProject) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[124]
+	mi := &file_tether_v1_tether_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10883,7 +11815,7 @@ func (x *AgentCommand_SyncProject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SyncProject.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SyncProject) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 1}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 4}
 }
 
 func (x *AgentCommand_SyncProject) GetId() string {
@@ -10972,7 +11904,7 @@ type AgentCommand_StartRun struct {
 
 func (x *AgentCommand_StartRun) Reset() {
 	*x = AgentCommand_StartRun{}
-	mi := &file_tether_v1_tether_proto_msgTypes[125]
+	mi := &file_tether_v1_tether_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10984,7 +11916,7 @@ func (x *AgentCommand_StartRun) String() string {
 func (*AgentCommand_StartRun) ProtoMessage() {}
 
 func (x *AgentCommand_StartRun) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[125]
+	mi := &file_tether_v1_tether_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10997,7 +11929,7 @@ func (x *AgentCommand_StartRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_StartRun.ProtoReflect.Descriptor instead.
 func (*AgentCommand_StartRun) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 2}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 5}
 }
 
 func (x *AgentCommand_StartRun) GetSession() string {
@@ -11143,7 +12075,7 @@ type AgentCommand_SendInput struct {
 
 func (x *AgentCommand_SendInput) Reset() {
 	*x = AgentCommand_SendInput{}
-	mi := &file_tether_v1_tether_proto_msgTypes[126]
+	mi := &file_tether_v1_tether_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11155,7 +12087,7 @@ func (x *AgentCommand_SendInput) String() string {
 func (*AgentCommand_SendInput) ProtoMessage() {}
 
 func (x *AgentCommand_SendInput) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[126]
+	mi := &file_tether_v1_tether_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11168,7 +12100,7 @@ func (x *AgentCommand_SendInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SendInput.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SendInput) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 3}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 6}
 }
 
 func (x *AgentCommand_SendInput) GetSession() string {
@@ -11215,7 +12147,7 @@ type AgentCommand_SyncHistory struct {
 
 func (x *AgentCommand_SyncHistory) Reset() {
 	*x = AgentCommand_SyncHistory{}
-	mi := &file_tether_v1_tether_proto_msgTypes[127]
+	mi := &file_tether_v1_tether_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11227,7 +12159,7 @@ func (x *AgentCommand_SyncHistory) String() string {
 func (*AgentCommand_SyncHistory) ProtoMessage() {}
 
 func (x *AgentCommand_SyncHistory) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[127]
+	mi := &file_tether_v1_tether_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11240,7 +12172,7 @@ func (x *AgentCommand_SyncHistory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SyncHistory.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SyncHistory) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 4}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 7}
 }
 
 func (x *AgentCommand_SyncHistory) GetPositions() []*HistoryPosition {
@@ -11261,7 +12193,7 @@ type AgentCommand_HistoryAck struct {
 
 func (x *AgentCommand_HistoryAck) Reset() {
 	*x = AgentCommand_HistoryAck{}
-	mi := &file_tether_v1_tether_proto_msgTypes[128]
+	mi := &file_tether_v1_tether_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11273,7 +12205,7 @@ func (x *AgentCommand_HistoryAck) String() string {
 func (*AgentCommand_HistoryAck) ProtoMessage() {}
 
 func (x *AgentCommand_HistoryAck) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[128]
+	mi := &file_tether_v1_tether_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11286,7 +12218,7 @@ func (x *AgentCommand_HistoryAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_HistoryAck.ProtoReflect.Descriptor instead.
 func (*AgentCommand_HistoryAck) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 5}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 8}
 }
 
 func (x *AgentCommand_HistoryAck) GetSession() string {
@@ -11321,7 +12253,7 @@ type AgentCommand_SelfUpdate struct {
 
 func (x *AgentCommand_SelfUpdate) Reset() {
 	*x = AgentCommand_SelfUpdate{}
-	mi := &file_tether_v1_tether_proto_msgTypes[129]
+	mi := &file_tether_v1_tether_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11333,7 +12265,7 @@ func (x *AgentCommand_SelfUpdate) String() string {
 func (*AgentCommand_SelfUpdate) ProtoMessage() {}
 
 func (x *AgentCommand_SelfUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[129]
+	mi := &file_tether_v1_tether_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11346,7 +12278,7 @@ func (x *AgentCommand_SelfUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SelfUpdate.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SelfUpdate) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 6}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 9}
 }
 
 func (x *AgentCommand_SelfUpdate) GetVersion() string {
@@ -11373,7 +12305,7 @@ type AgentCommand_SetMode struct {
 
 func (x *AgentCommand_SetMode) Reset() {
 	*x = AgentCommand_SetMode{}
-	mi := &file_tether_v1_tether_proto_msgTypes[130]
+	mi := &file_tether_v1_tether_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11385,7 +12317,7 @@ func (x *AgentCommand_SetMode) String() string {
 func (*AgentCommand_SetMode) ProtoMessage() {}
 
 func (x *AgentCommand_SetMode) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[130]
+	mi := &file_tether_v1_tether_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11398,7 +12330,7 @@ func (x *AgentCommand_SetMode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SetMode.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SetMode) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 7}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 10}
 }
 
 func (x *AgentCommand_SetMode) GetSession() string {
@@ -11424,7 +12356,7 @@ type AgentCommand_Interrupt struct {
 
 func (x *AgentCommand_Interrupt) Reset() {
 	*x = AgentCommand_Interrupt{}
-	mi := &file_tether_v1_tether_proto_msgTypes[131]
+	mi := &file_tether_v1_tether_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11436,7 +12368,7 @@ func (x *AgentCommand_Interrupt) String() string {
 func (*AgentCommand_Interrupt) ProtoMessage() {}
 
 func (x *AgentCommand_Interrupt) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[131]
+	mi := &file_tether_v1_tether_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11449,7 +12381,7 @@ func (x *AgentCommand_Interrupt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_Interrupt.ProtoReflect.Descriptor instead.
 func (*AgentCommand_Interrupt) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 8}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 11}
 }
 
 func (x *AgentCommand_Interrupt) GetSession() string {
@@ -11469,7 +12401,7 @@ type AgentCommand_Mirror struct {
 
 func (x *AgentCommand_Mirror) Reset() {
 	*x = AgentCommand_Mirror{}
-	mi := &file_tether_v1_tether_proto_msgTypes[132]
+	mi := &file_tether_v1_tether_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11481,7 +12413,7 @@ func (x *AgentCommand_Mirror) String() string {
 func (*AgentCommand_Mirror) ProtoMessage() {}
 
 func (x *AgentCommand_Mirror) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[132]
+	mi := &file_tether_v1_tether_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11494,7 +12426,7 @@ func (x *AgentCommand_Mirror) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_Mirror.ProtoReflect.Descriptor instead.
 func (*AgentCommand_Mirror) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 9}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 12}
 }
 
 func (x *AgentCommand_Mirror) GetSession() string {
@@ -11520,7 +12452,7 @@ type AgentCommand_StopMirror struct {
 
 func (x *AgentCommand_StopMirror) Reset() {
 	*x = AgentCommand_StopMirror{}
-	mi := &file_tether_v1_tether_proto_msgTypes[133]
+	mi := &file_tether_v1_tether_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11532,7 +12464,7 @@ func (x *AgentCommand_StopMirror) String() string {
 func (*AgentCommand_StopMirror) ProtoMessage() {}
 
 func (x *AgentCommand_StopMirror) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[133]
+	mi := &file_tether_v1_tether_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11545,7 +12477,7 @@ func (x *AgentCommand_StopMirror) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_StopMirror.ProtoReflect.Descriptor instead.
 func (*AgentCommand_StopMirror) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 10}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 13}
 }
 
 func (x *AgentCommand_StopMirror) GetSession() string {
@@ -11564,7 +12496,7 @@ type AgentCommand_Stop struct {
 
 func (x *AgentCommand_Stop) Reset() {
 	*x = AgentCommand_Stop{}
-	mi := &file_tether_v1_tether_proto_msgTypes[134]
+	mi := &file_tether_v1_tether_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11576,7 +12508,7 @@ func (x *AgentCommand_Stop) String() string {
 func (*AgentCommand_Stop) ProtoMessage() {}
 
 func (x *AgentCommand_Stop) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[134]
+	mi := &file_tether_v1_tether_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11589,7 +12521,7 @@ func (x *AgentCommand_Stop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_Stop.ProtoReflect.Descriptor instead.
 func (*AgentCommand_Stop) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 11}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 14}
 }
 
 func (x *AgentCommand_Stop) GetSession() string {
@@ -11608,7 +12540,7 @@ type AgentCommand_Forget struct {
 
 func (x *AgentCommand_Forget) Reset() {
 	*x = AgentCommand_Forget{}
-	mi := &file_tether_v1_tether_proto_msgTypes[135]
+	mi := &file_tether_v1_tether_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11620,7 +12552,7 @@ func (x *AgentCommand_Forget) String() string {
 func (*AgentCommand_Forget) ProtoMessage() {}
 
 func (x *AgentCommand_Forget) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[135]
+	mi := &file_tether_v1_tether_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11633,7 +12565,7 @@ func (x *AgentCommand_Forget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_Forget.ProtoReflect.Descriptor instead.
 func (*AgentCommand_Forget) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 12}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 15}
 }
 
 func (x *AgentCommand_Forget) GetSession() string {
@@ -11652,7 +12584,7 @@ type AgentCommand_UploadTranscript struct {
 
 func (x *AgentCommand_UploadTranscript) Reset() {
 	*x = AgentCommand_UploadTranscript{}
-	mi := &file_tether_v1_tether_proto_msgTypes[136]
+	mi := &file_tether_v1_tether_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11664,7 +12596,7 @@ func (x *AgentCommand_UploadTranscript) String() string {
 func (*AgentCommand_UploadTranscript) ProtoMessage() {}
 
 func (x *AgentCommand_UploadTranscript) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[136]
+	mi := &file_tether_v1_tether_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11677,7 +12609,7 @@ func (x *AgentCommand_UploadTranscript) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_UploadTranscript.ProtoReflect.Descriptor instead.
 func (*AgentCommand_UploadTranscript) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 13}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 16}
 }
 
 func (x *AgentCommand_UploadTranscript) GetSession() string {
@@ -11698,7 +12630,7 @@ type AgentCommand_SnapshotCodebase struct {
 
 func (x *AgentCommand_SnapshotCodebase) Reset() {
 	*x = AgentCommand_SnapshotCodebase{}
-	mi := &file_tether_v1_tether_proto_msgTypes[137]
+	mi := &file_tether_v1_tether_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11710,7 +12642,7 @@ func (x *AgentCommand_SnapshotCodebase) String() string {
 func (*AgentCommand_SnapshotCodebase) ProtoMessage() {}
 
 func (x *AgentCommand_SnapshotCodebase) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[137]
+	mi := &file_tether_v1_tether_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11723,7 +12655,7 @@ func (x *AgentCommand_SnapshotCodebase) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_SnapshotCodebase.ProtoReflect.Descriptor instead.
 func (*AgentCommand_SnapshotCodebase) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 14}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 17}
 }
 
 func (x *AgentCommand_SnapshotCodebase) GetCodebase() *Codebase {
@@ -11749,7 +12681,7 @@ type AgentCommand_ScanCodebases struct {
 
 func (x *AgentCommand_ScanCodebases) Reset() {
 	*x = AgentCommand_ScanCodebases{}
-	mi := &file_tether_v1_tether_proto_msgTypes[138]
+	mi := &file_tether_v1_tether_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11761,7 +12693,7 @@ func (x *AgentCommand_ScanCodebases) String() string {
 func (*AgentCommand_ScanCodebases) ProtoMessage() {}
 
 func (x *AgentCommand_ScanCodebases) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[138]
+	mi := &file_tether_v1_tether_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11774,7 +12706,7 @@ func (x *AgentCommand_ScanCodebases) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_ScanCodebases.ProtoReflect.Descriptor instead.
 func (*AgentCommand_ScanCodebases) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 15}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 18}
 }
 
 func (x *AgentCommand_ScanCodebases) GetRoots() []string {
@@ -11793,7 +12725,7 @@ type AgentCommand_CaptureScreen struct {
 
 func (x *AgentCommand_CaptureScreen) Reset() {
 	*x = AgentCommand_CaptureScreen{}
-	mi := &file_tether_v1_tether_proto_msgTypes[139]
+	mi := &file_tether_v1_tether_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11805,7 +12737,7 @@ func (x *AgentCommand_CaptureScreen) String() string {
 func (*AgentCommand_CaptureScreen) ProtoMessage() {}
 
 func (x *AgentCommand_CaptureScreen) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[139]
+	mi := &file_tether_v1_tether_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11818,7 +12750,7 @@ func (x *AgentCommand_CaptureScreen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_CaptureScreen.ProtoReflect.Descriptor instead.
 func (*AgentCommand_CaptureScreen) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 16}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 19}
 }
 
 func (x *AgentCommand_CaptureScreen) GetSession() string {
@@ -11838,7 +12770,7 @@ type AgentCommand_BackupSessions struct {
 
 func (x *AgentCommand_BackupSessions) Reset() {
 	*x = AgentCommand_BackupSessions{}
-	mi := &file_tether_v1_tether_proto_msgTypes[140]
+	mi := &file_tether_v1_tether_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11850,7 +12782,7 @@ func (x *AgentCommand_BackupSessions) String() string {
 func (*AgentCommand_BackupSessions) ProtoMessage() {}
 
 func (x *AgentCommand_BackupSessions) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[140]
+	mi := &file_tether_v1_tether_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11863,7 +12795,7 @@ func (x *AgentCommand_BackupSessions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_BackupSessions.ProtoReflect.Descriptor instead.
 func (*AgentCommand_BackupSessions) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 17}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 20}
 }
 
 func (x *AgentCommand_BackupSessions) GetStored() map[string]int64 {
@@ -11885,7 +12817,7 @@ type AgentCommand_FetchAttachment struct {
 
 func (x *AgentCommand_FetchAttachment) Reset() {
 	*x = AgentCommand_FetchAttachment{}
-	mi := &file_tether_v1_tether_proto_msgTypes[141]
+	mi := &file_tether_v1_tether_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11897,7 +12829,7 @@ func (x *AgentCommand_FetchAttachment) String() string {
 func (*AgentCommand_FetchAttachment) ProtoMessage() {}
 
 func (x *AgentCommand_FetchAttachment) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_v1_tether_proto_msgTypes[141]
+	mi := &file_tether_v1_tether_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11910,7 +12842,7 @@ func (x *AgentCommand_FetchAttachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCommand_FetchAttachment.ProtoReflect.Descriptor instead.
 func (*AgentCommand_FetchAttachment) Descriptor() ([]byte, []int) {
-	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 18}
+	return file_tether_v1_tether_proto_rawDescGZIP(), []int{39, 21}
 }
 
 func (x *AgentCommand_FetchAttachment) GetSession() string {
@@ -11938,7 +12870,7 @@ var File_tether_v1_tether_proto protoreflect.FileDescriptor
 
 const file_tether_v1_tether_proto_rawDesc = "" +
 	"\n" +
-	"\x16tether/v1/tether.proto\x12\ttether.v1\x1a\x16tether/v1/render.proto\"\x84\x13\n" +
+	"\x16tether/v1/tether.proto\x12\ttether.v1\x1a\x16tether/v1/render.proto\"\xb3\x14\n" +
 	"\x05Frame\x12\f\n" +
 	"\x01v\x18\x01 \x01(\rR\x01v\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x19\n" +
@@ -11989,7 +12921,13 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"syncResult\x125\n" +
 	"\n" +
 	"job_report\x18> \x01(\v2\x14.tether.v1.JobReportH\x00R\tjobReport\x12,\n" +
-	"\ajob_log\x18? \x01(\v2\x11.tether.v1.JobLogH\x00R\x06jobLog\x12>\n" +
+	"\ajob_log\x18? \x01(\v2\x11.tether.v1.JobLogH\x00R\x06jobLog\x128\n" +
+	"\vexec_result\x18@ \x01(\v2\x15.tether.v1.ExecResultH\x00R\n" +
+	"execResult\x128\n" +
+	"\vfile_result\x18A \x01(\v2\x15.tether.v1.FileResultH\x00R\n" +
+	"fileResult\x129\n" +
+	"\fjob_log_page\x18B \x01(\v2\x15.tether.v1.JobLogPageH\x00R\n" +
+	"jobLogPage\x12>\n" +
 	"\ragent_command\x18< \x01(\v2\x17.tether.v1.AgentCommandH\x00R\fagentCommandB\x06\n" +
 	"\x04body\"\xaa\x05\n" +
 	"\n" +
@@ -12273,7 +13211,7 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\x06Source\x12\x16\n" +
 	"\x12SOURCE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSOURCE_STREAM\x10\x01\x12\x15\n" +
-	"\x11SOURCE_TRANSCRIPT\x10\x02\"\xc4\x1b\n" +
+	"\x11SOURCE_TRANSCRIPT\x10\x02\"\xdf$\n" +
 	"\fAgentCommand\x128\n" +
 	"\x05start\x18\x01 \x01(\v2 .tether.v1.AgentCommand.StartRunH\x00R\x05start\x127\n" +
 	"\x04send\x18\x02 \x01(\v2!.tether.v1.AgentCommand.SendInputH\x00R\x04send\x12A\n" +
@@ -12298,7 +13236,56 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\vhistory_ack\x18\x12 \x01(\v2\".tether.v1.AgentCommand.HistoryAckH\x00R\n" +
 	"historyAck\x12H\n" +
 	"\fsync_project\x18\x13 \x01(\v2#.tether.v1.AgentCommand.SyncProjectH\x00R\vsyncProject\x126\n" +
-	"\x03job\x18\x14 \x01(\v2\".tether.v1.AgentCommand.JobCommandH\x00R\x03job\x1a\xec\x01\n" +
+	"\x03job\x18\x14 \x01(\v2\".tether.v1.AgentCommand.JobCommandH\x00R\x03job\x122\n" +
+	"\x04exec\x18\x15 \x01(\v2\x1c.tether.v1.AgentCommand.ExecH\x00R\x04exec\x124\n" +
+	"\x04file\x18\x16 \x01(\v2\x1e.tether.v1.AgentCommand.FileOpH\x00R\x04file\x12B\n" +
+	"\tlog_query\x18\x17 \x01(\v2#.tether.v1.AgentCommand.JobLogQueryH\x00R\blogQuery\x1a\xdd\x03\n" +
+	"\x04Exec\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
+	"\x03cwd\x18\x02 \x01(\tR\x03cwd\x12\x14\n" +
+	"\x05steps\x18\x03 \x03(\tR\x05steps\x12*\n" +
+	"\x11continue_on_error\x18\x04 \x01(\bR\x0fcontinueOnError\x12'\n" +
+	"\x0ftimeout_seconds\x18\x05 \x01(\x05R\x0etimeoutSeconds\x12\x14\n" +
+	"\x05stdin\x18\x06 \x01(\tR\x05stdin\x127\n" +
+	"\x03env\x18\a \x03(\v2%.tether.v1.AgentCommand.Exec.EnvEntryR\x03env\x12J\n" +
+	"\n" +
+	"secret_env\x18\b \x03(\v2+.tether.v1.AgentCommand.Exec.SecretEnvEntryR\tsecretEnv\x12\x1b\n" +
+	"\tmax_bytes\x18\t \x01(\x03R\bmaxBytes\x12\x1a\n" +
+	"\bpipefail\x18\n" +
+	" \x01(\bR\bpipefail\x1a6\n" +
+	"\bEnvEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a<\n" +
+	"\x0eSecretEnvEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a\xac\x02\n" +
+	"\x06FileOp\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
+	"\x02op\x18\x02 \x01(\tR\x02op\x12\x12\n" +
+	"\x04path\x18\x03 \x01(\tR\x04path\x12\x18\n" +
+	"\acontent\x18\x04 \x01(\tR\acontent\x12\x1d\n" +
+	"\n" +
+	"old_string\x18\x05 \x01(\tR\toldString\x12\x1d\n" +
+	"\n" +
+	"new_string\x18\x06 \x01(\tR\tnewString\x12\x16\n" +
+	"\x06offset\x18\a \x01(\x05R\x06offset\x12\x14\n" +
+	"\x05limit\x18\b \x01(\x05R\x05limit\x12\x12\n" +
+	"\x04mode\x18\t \x01(\rR\x04mode\x12\x1b\n" +
+	"\tmax_bytes\x18\n" +
+	" \x01(\x03R\bmaxBytes\x12\x1f\n" +
+	"\vreplace_all\x18\v \x01(\bR\n" +
+	"replaceAll\x12\x16\n" +
+	"\x06append\x18\f \x01(\bR\x06append\x1a\xdb\x01\n" +
+	"\vJobLogQuery\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
+	"\x03job\x18\x02 \x01(\tR\x03job\x12\x12\n" +
+	"\x04head\x18\x03 \x01(\x05R\x04head\x12\x12\n" +
+	"\x04tail\x18\x04 \x01(\x05R\x04tail\x12\x16\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x14\n" +
+	"\x05limit\x18\x06 \x01(\x05R\x05limit\x12\x14\n" +
+	"\x05match\x18\a \x01(\tR\x05match\x12!\n" +
+	"\fsince_offset\x18\b \x01(\x03R\vsinceOffset\x12\x1b\n" +
+	"\tmax_bytes\x18\t \x01(\x03R\bmaxBytes\x1a\xec\x01\n" +
 	"\n" +
 	"JobCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
@@ -12672,7 +13659,57 @@ const file_tether_v1_tether_proto_rawDesc = "" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12\x10\n" +
 	"\x03cwd\x18\x06 \x01(\tR\x03cwd\x12\x12\n" +
 	"\x04head\x18\a \x01(\tR\x04head\x12\x18\n" +
-	"\achanged\x18\b \x01(\bR\achanged\"P\n" +
+	"\achanged\x18\b \x01(\bR\achanged\"\x86\x02\n" +
+	"\n" +
+	"ExecResult\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
+	"\texit_code\x18\x02 \x01(\x05R\bexitCode\x12\x16\n" +
+	"\x06stdout\x18\x03 \x01(\tR\x06stdout\x12\x16\n" +
+	"\x06stderr\x18\x04 \x01(\tR\x06stderr\x12\x1c\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\x12\x1b\n" +
+	"\ttimed_out\x18\x06 \x01(\bR\btimedOut\x12\x1f\n" +
+	"\vduration_ms\x18\a \x01(\x03R\n" +
+	"durationMs\x12\x14\n" +
+	"\x05error\x18\b \x01(\tR\x05error\x12)\n" +
+	"\x05steps\x18\t \x03(\v2\x13.tether.v1.ExecStepR\x05steps\"\xfd\x01\n" +
+	"\bExecStep\x12\x18\n" +
+	"\acommand\x18\x01 \x01(\tR\acommand\x12\x1b\n" +
+	"\texit_code\x18\x02 \x01(\x05R\bexitCode\x12\x16\n" +
+	"\x06stdout\x18\x03 \x01(\tR\x06stdout\x12\x16\n" +
+	"\x06stderr\x18\x04 \x01(\tR\x06stderr\x12\x1c\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\x12\x1b\n" +
+	"\ttimed_out\x18\x06 \x01(\bR\btimedOut\x12\x1f\n" +
+	"\vduration_ms\x18\a \x01(\x03R\n" +
+	"durationMs\x12\x18\n" +
+	"\askipped\x18\b \x01(\bR\askipped\x12\x14\n" +
+	"\x05error\x18\t \x01(\tR\x05error\"\xfb\x01\n" +
+	"\n" +
+	"FileResult\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
+	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\x12\x18\n" +
+	"\acontent\x18\x04 \x01(\tR\acontent\x12\x1c\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\x12\x12\n" +
+	"\x04size\x18\x06 \x01(\x03R\x04size\x12\x14\n" +
+	"\x05lines\x18\a \x01(\x05R\x05lines\x12\x1d\n" +
+	"\n" +
+	"first_line\x18\b \x01(\x05R\tfirstLine\x12\"\n" +
+	"\freplacements\x18\t \x01(\x05R\freplacements\x12\x12\n" +
+	"\x04path\x18\n" +
+	" \x01(\tR\x04path\"\xe1\x01\n" +
+	"\n" +
+	"JobLogPage\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05lines\x18\x02 \x03(\tR\x05lines\x12\x1d\n" +
+	"\n" +
+	"first_line\x18\x03 \x01(\x05R\tfirstLine\x12\x1f\n" +
+	"\vtotal_lines\x18\x04 \x01(\x05R\n" +
+	"totalLines\x12\x1f\n" +
+	"\vnext_offset\x18\x05 \x01(\x03R\n" +
+	"nextOffset\x12\x1c\n" +
+	"\ttruncated\x18\x06 \x01(\bR\ttruncated\x12\x14\n" +
+	"\x05error\x18\a \x01(\tR\x05error\x12\x18\n" +
+	"\amatched\x18\b \x01(\x05R\amatched\"P\n" +
 	"\n" +
 	"ModeResult\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x12\n" +
@@ -12986,7 +14023,7 @@ func file_tether_v1_tether_proto_rawDescGZIP() []byte {
 }
 
 var file_tether_v1_tether_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_tether_v1_tether_proto_msgTypes = make([]protoimpl.MessageInfo, 146)
+var file_tether_v1_tether_proto_msgTypes = make([]protoimpl.MessageInfo, 155)
 var file_tether_v1_tether_proto_goTypes = []any{
 	(NodeState)(0),                        // 0: tether.v1.NodeState
 	(SessionState)(0),                     // 1: tether.v1.SessionState
@@ -13077,73 +14114,82 @@ var file_tether_v1_tether_proto_goTypes = []any{
 	(*SetPermissionMode)(nil),             // 86: tether.v1.SetPermissionMode
 	(*CommandResult)(nil),                 // 87: tether.v1.CommandResult
 	(*SyncResult)(nil),                    // 88: tether.v1.SyncResult
-	(*ModeResult)(nil),                    // 89: tether.v1.ModeResult
-	(*ScreenSnapshot)(nil),                // 90: tether.v1.ScreenSnapshot
-	(*ArtifactList)(nil),                  // 91: tether.v1.ArtifactList
-	(*Upload)(nil),                        // 92: tether.v1.Upload
-	(*ArtifactLink)(nil),                  // 93: tether.v1.ArtifactLink
-	(*Page)(nil),                          // 94: tether.v1.Page
-	(*PageList)(nil),                      // 95: tether.v1.PageList
-	(*Chat)(nil),                          // 96: tether.v1.Chat
-	(*ChatTarget)(nil),                    // 97: tether.v1.ChatTarget
-	(*ChatLink)(nil),                      // 98: tether.v1.ChatLink
-	(*CreateChat)(nil),                    // 99: tether.v1.CreateChat
-	(*UpdateChat)(nil),                    // 100: tether.v1.UpdateChat
-	(*SetChatTarget)(nil),                 // 101: tether.v1.SetChatTarget
-	(*LinkSession)(nil),                   // 102: tether.v1.LinkSession
-	(*ChatList)(nil),                      // 103: tether.v1.ChatList
-	(*ChatMessage)(nil),                   // 104: tether.v1.ChatMessage
-	(*ChatNote)(nil),                      // 105: tether.v1.ChatNote
-	(*ChatContext)(nil),                   // 106: tether.v1.ChatContext
-	(*TargetCandidate)(nil),               // 107: tether.v1.TargetCandidate
-	(*TargetSuggestions)(nil),             // 108: tether.v1.TargetSuggestions
-	(*UpdateAsset)(nil),                   // 109: tether.v1.UpdateAsset
-	(*UpdateManifest)(nil),                // 110: tether.v1.UpdateManifest
-	(*HistoryPosition)(nil),               // 111: tether.v1.HistoryPosition
-	(*HistoryChunk)(nil),                  // 112: tether.v1.HistoryChunk
-	(*HistorySynced)(nil),                 // 113: tether.v1.HistorySynced
-	(*HistoryEvent)(nil),                  // 114: tether.v1.HistoryEvent
-	(*HistoryPage)(nil),                   // 115: tether.v1.HistoryPage
-	(*HistoryHit)(nil),                    // 116: tether.v1.HistoryHit
-	(*HistorySearch)(nil),                 // 117: tether.v1.HistorySearch
-	(*HistoryChanges)(nil),                // 118: tether.v1.HistoryChanges
-	(*HistoryNodeStatus)(nil),             // 119: tether.v1.HistoryNodeStatus
-	(*HistoryStatus)(nil),                 // 120: tether.v1.HistoryStatus
-	(*Heartbeat)(nil),                     // 121: tether.v1.Heartbeat
-	(*EnvRef)(nil),                        // 122: tether.v1.EnvRef
-	(*JobSpec)(nil),                       // 123: tether.v1.JobSpec
-	(*Job)(nil),                           // 124: tether.v1.Job
-	(*JobList)(nil),                       // 125: tether.v1.JobList
-	(*JobReport)(nil),                     // 126: tether.v1.JobReport
-	(*JobLog)(nil),                        // 127: tether.v1.JobLog
-	(*JobLogTail)(nil),                    // 128: tether.v1.JobLogTail
-	nil,                                   // 129: tether.v1.ApprovalDecision.AnswersEntry
-	(*AgentCommand_JobCommand)(nil),       // 130: tether.v1.AgentCommand.JobCommand
-	(*AgentCommand_SyncProject)(nil),      // 131: tether.v1.AgentCommand.SyncProject
-	(*AgentCommand_StartRun)(nil),         // 132: tether.v1.AgentCommand.StartRun
-	(*AgentCommand_SendInput)(nil),        // 133: tether.v1.AgentCommand.SendInput
-	(*AgentCommand_SyncHistory)(nil),      // 134: tether.v1.AgentCommand.SyncHistory
-	(*AgentCommand_HistoryAck)(nil),       // 135: tether.v1.AgentCommand.HistoryAck
-	(*AgentCommand_SelfUpdate)(nil),       // 136: tether.v1.AgentCommand.SelfUpdate
-	(*AgentCommand_SetMode)(nil),          // 137: tether.v1.AgentCommand.SetMode
-	(*AgentCommand_Interrupt)(nil),        // 138: tether.v1.AgentCommand.Interrupt
-	(*AgentCommand_Mirror)(nil),           // 139: tether.v1.AgentCommand.Mirror
-	(*AgentCommand_StopMirror)(nil),       // 140: tether.v1.AgentCommand.StopMirror
-	(*AgentCommand_Stop)(nil),             // 141: tether.v1.AgentCommand.Stop
-	(*AgentCommand_Forget)(nil),           // 142: tether.v1.AgentCommand.Forget
-	(*AgentCommand_UploadTranscript)(nil), // 143: tether.v1.AgentCommand.UploadTranscript
-	(*AgentCommand_SnapshotCodebase)(nil), // 144: tether.v1.AgentCommand.SnapshotCodebase
-	(*AgentCommand_ScanCodebases)(nil),    // 145: tether.v1.AgentCommand.ScanCodebases
-	(*AgentCommand_CaptureScreen)(nil),    // 146: tether.v1.AgentCommand.CaptureScreen
-	(*AgentCommand_BackupSessions)(nil),   // 147: tether.v1.AgentCommand.BackupSessions
-	(*AgentCommand_FetchAttachment)(nil),  // 148: tether.v1.AgentCommand.FetchAttachment
-	nil,                                   // 149: tether.v1.AgentCommand.JobCommand.SecretEnvEntry
-	nil,                                   // 150: tether.v1.AgentCommand.BackupSessions.StoredEntry
-	nil,                                   // 151: tether.v1.UpdateManifest.PlatformsEntry
-	nil,                                   // 152: tether.v1.JobSpec.EnvEntry
-	(*Todo)(nil),                          // 153: tether.v1.Todo
-	(*TimelineItem)(nil),                  // 154: tether.v1.TimelineItem
-	(*ToolCard)(nil),                      // 155: tether.v1.ToolCard
+	(*ExecResult)(nil),                    // 89: tether.v1.ExecResult
+	(*ExecStep)(nil),                      // 90: tether.v1.ExecStep
+	(*FileResult)(nil),                    // 91: tether.v1.FileResult
+	(*JobLogPage)(nil),                    // 92: tether.v1.JobLogPage
+	(*ModeResult)(nil),                    // 93: tether.v1.ModeResult
+	(*ScreenSnapshot)(nil),                // 94: tether.v1.ScreenSnapshot
+	(*ArtifactList)(nil),                  // 95: tether.v1.ArtifactList
+	(*Upload)(nil),                        // 96: tether.v1.Upload
+	(*ArtifactLink)(nil),                  // 97: tether.v1.ArtifactLink
+	(*Page)(nil),                          // 98: tether.v1.Page
+	(*PageList)(nil),                      // 99: tether.v1.PageList
+	(*Chat)(nil),                          // 100: tether.v1.Chat
+	(*ChatTarget)(nil),                    // 101: tether.v1.ChatTarget
+	(*ChatLink)(nil),                      // 102: tether.v1.ChatLink
+	(*CreateChat)(nil),                    // 103: tether.v1.CreateChat
+	(*UpdateChat)(nil),                    // 104: tether.v1.UpdateChat
+	(*SetChatTarget)(nil),                 // 105: tether.v1.SetChatTarget
+	(*LinkSession)(nil),                   // 106: tether.v1.LinkSession
+	(*ChatList)(nil),                      // 107: tether.v1.ChatList
+	(*ChatMessage)(nil),                   // 108: tether.v1.ChatMessage
+	(*ChatNote)(nil),                      // 109: tether.v1.ChatNote
+	(*ChatContext)(nil),                   // 110: tether.v1.ChatContext
+	(*TargetCandidate)(nil),               // 111: tether.v1.TargetCandidate
+	(*TargetSuggestions)(nil),             // 112: tether.v1.TargetSuggestions
+	(*UpdateAsset)(nil),                   // 113: tether.v1.UpdateAsset
+	(*UpdateManifest)(nil),                // 114: tether.v1.UpdateManifest
+	(*HistoryPosition)(nil),               // 115: tether.v1.HistoryPosition
+	(*HistoryChunk)(nil),                  // 116: tether.v1.HistoryChunk
+	(*HistorySynced)(nil),                 // 117: tether.v1.HistorySynced
+	(*HistoryEvent)(nil),                  // 118: tether.v1.HistoryEvent
+	(*HistoryPage)(nil),                   // 119: tether.v1.HistoryPage
+	(*HistoryHit)(nil),                    // 120: tether.v1.HistoryHit
+	(*HistorySearch)(nil),                 // 121: tether.v1.HistorySearch
+	(*HistoryChanges)(nil),                // 122: tether.v1.HistoryChanges
+	(*HistoryNodeStatus)(nil),             // 123: tether.v1.HistoryNodeStatus
+	(*HistoryStatus)(nil),                 // 124: tether.v1.HistoryStatus
+	(*Heartbeat)(nil),                     // 125: tether.v1.Heartbeat
+	(*EnvRef)(nil),                        // 126: tether.v1.EnvRef
+	(*JobSpec)(nil),                       // 127: tether.v1.JobSpec
+	(*Job)(nil),                           // 128: tether.v1.Job
+	(*JobList)(nil),                       // 129: tether.v1.JobList
+	(*JobReport)(nil),                     // 130: tether.v1.JobReport
+	(*JobLog)(nil),                        // 131: tether.v1.JobLog
+	(*JobLogTail)(nil),                    // 132: tether.v1.JobLogTail
+	nil,                                   // 133: tether.v1.ApprovalDecision.AnswersEntry
+	(*AgentCommand_Exec)(nil),             // 134: tether.v1.AgentCommand.Exec
+	(*AgentCommand_FileOp)(nil),           // 135: tether.v1.AgentCommand.FileOp
+	(*AgentCommand_JobLogQuery)(nil),      // 136: tether.v1.AgentCommand.JobLogQuery
+	(*AgentCommand_JobCommand)(nil),       // 137: tether.v1.AgentCommand.JobCommand
+	(*AgentCommand_SyncProject)(nil),      // 138: tether.v1.AgentCommand.SyncProject
+	(*AgentCommand_StartRun)(nil),         // 139: tether.v1.AgentCommand.StartRun
+	(*AgentCommand_SendInput)(nil),        // 140: tether.v1.AgentCommand.SendInput
+	(*AgentCommand_SyncHistory)(nil),      // 141: tether.v1.AgentCommand.SyncHistory
+	(*AgentCommand_HistoryAck)(nil),       // 142: tether.v1.AgentCommand.HistoryAck
+	(*AgentCommand_SelfUpdate)(nil),       // 143: tether.v1.AgentCommand.SelfUpdate
+	(*AgentCommand_SetMode)(nil),          // 144: tether.v1.AgentCommand.SetMode
+	(*AgentCommand_Interrupt)(nil),        // 145: tether.v1.AgentCommand.Interrupt
+	(*AgentCommand_Mirror)(nil),           // 146: tether.v1.AgentCommand.Mirror
+	(*AgentCommand_StopMirror)(nil),       // 147: tether.v1.AgentCommand.StopMirror
+	(*AgentCommand_Stop)(nil),             // 148: tether.v1.AgentCommand.Stop
+	(*AgentCommand_Forget)(nil),           // 149: tether.v1.AgentCommand.Forget
+	(*AgentCommand_UploadTranscript)(nil), // 150: tether.v1.AgentCommand.UploadTranscript
+	(*AgentCommand_SnapshotCodebase)(nil), // 151: tether.v1.AgentCommand.SnapshotCodebase
+	(*AgentCommand_ScanCodebases)(nil),    // 152: tether.v1.AgentCommand.ScanCodebases
+	(*AgentCommand_CaptureScreen)(nil),    // 153: tether.v1.AgentCommand.CaptureScreen
+	(*AgentCommand_BackupSessions)(nil),   // 154: tether.v1.AgentCommand.BackupSessions
+	(*AgentCommand_FetchAttachment)(nil),  // 155: tether.v1.AgentCommand.FetchAttachment
+	nil,                                   // 156: tether.v1.AgentCommand.Exec.EnvEntry
+	nil,                                   // 157: tether.v1.AgentCommand.Exec.SecretEnvEntry
+	nil,                                   // 158: tether.v1.AgentCommand.JobCommand.SecretEnvEntry
+	nil,                                   // 159: tether.v1.AgentCommand.BackupSessions.StoredEntry
+	nil,                                   // 160: tether.v1.UpdateManifest.PlatformsEntry
+	nil,                                   // 161: tether.v1.JobSpec.EnvEntry
+	(*Todo)(nil),                          // 162: tether.v1.Todo
+	(*TimelineItem)(nil),                  // 163: tether.v1.TimelineItem
+	(*ToolCard)(nil),                      // 164: tether.v1.ToolCard
 }
 var file_tether_v1_tether_proto_depIdxs = []int32{
 	21,  // 0: tether.v1.Frame.client_hello:type_name -> tether.v1.ClientHello
@@ -13155,7 +14201,7 @@ var file_tether_v1_tether_proto_depIdxs = []int32{
 	18,  // 6: tether.v1.Frame.approval_decision:type_name -> tether.v1.ApprovalDecision
 	31,  // 7: tether.v1.Frame.stop_session:type_name -> tether.v1.StopSession
 	20,  // 8: tether.v1.Frame.client_presence:type_name -> tether.v1.ClientPresence
-	121, // 9: tether.v1.Frame.heartbeat:type_name -> tether.v1.Heartbeat
+	125, // 9: tether.v1.Frame.heartbeat:type_name -> tether.v1.Heartbeat
 	32,  // 10: tether.v1.Frame.welcome:type_name -> tether.v1.Welcome
 	41,  // 11: tether.v1.Frame.ack:type_name -> tether.v1.Ack
 	42,  // 12: tether.v1.Frame.error:type_name -> tether.v1.Error
@@ -13167,145 +14213,154 @@ var file_tether_v1_tether_proto_depIdxs = []int32{
 	14,  // 18: tether.v1.Frame.session_removed:type_name -> tether.v1.SessionRemoved
 	63,  // 19: tether.v1.Frame.preferences:type_name -> tether.v1.Preferences
 	84,  // 20: tether.v1.Frame.artifact_added:type_name -> tether.v1.Artifact
-	96,  // 21: tether.v1.Frame.chat:type_name -> tether.v1.Chat
-	110, // 22: tether.v1.Frame.update_available:type_name -> tether.v1.UpdateManifest
+	100, // 21: tether.v1.Frame.chat:type_name -> tether.v1.Chat
+	114, // 22: tether.v1.Frame.update_available:type_name -> tether.v1.UpdateManifest
 	40,  // 23: tether.v1.Frame.notify_endpoint:type_name -> tether.v1.NotifyEndpoint
-	124, // 24: tether.v1.Frame.job:type_name -> tether.v1.Job
+	128, // 24: tether.v1.Frame.job:type_name -> tether.v1.Job
 	43,  // 25: tether.v1.Frame.agent_hello:type_name -> tether.v1.AgentHello
 	44,  // 26: tether.v1.Frame.session_index:type_name -> tether.v1.SessionIndex
 	45,  // 27: tether.v1.Frame.raw_events:type_name -> tether.v1.RawEvents
 	69,  // 28: tether.v1.Frame.usage_report:type_name -> tether.v1.UsageReport
 	73,  // 29: tether.v1.Frame.plan_usage:type_name -> tether.v1.PlanUsage
-	90,  // 30: tether.v1.Frame.screen_snapshot:type_name -> tether.v1.ScreenSnapshot
-	89,  // 31: tether.v1.Frame.mode_result:type_name -> tether.v1.ModeResult
+	94,  // 30: tether.v1.Frame.screen_snapshot:type_name -> tether.v1.ScreenSnapshot
+	93,  // 31: tether.v1.Frame.mode_result:type_name -> tether.v1.ModeResult
 	87,  // 32: tether.v1.Frame.command_result:type_name -> tether.v1.CommandResult
-	112, // 33: tether.v1.Frame.history_chunk:type_name -> tether.v1.HistoryChunk
-	113, // 34: tether.v1.Frame.history_synced:type_name -> tether.v1.HistorySynced
+	116, // 33: tether.v1.Frame.history_chunk:type_name -> tether.v1.HistoryChunk
+	117, // 34: tether.v1.Frame.history_synced:type_name -> tether.v1.HistorySynced
 	88,  // 35: tether.v1.Frame.sync_result:type_name -> tether.v1.SyncResult
-	126, // 36: tether.v1.Frame.job_report:type_name -> tether.v1.JobReport
-	127, // 37: tether.v1.Frame.job_log:type_name -> tether.v1.JobLog
-	46,  // 38: tether.v1.Frame.agent_command:type_name -> tether.v1.AgentCommand
-	10,  // 39: tether.v1.NodeStatus.checks:type_name -> tether.v1.DoctorCheck
-	9,   // 40: tether.v1.NodeStatus.gpus:type_name -> tether.v1.Gpu
-	0,   // 41: tether.v1.NodeStatus.state:type_name -> tether.v1.NodeState
-	35,  // 42: tether.v1.NodeStatus.grants:type_name -> tether.v1.DeviceGrant
-	36,  // 43: tether.v1.NodeStatus.slots:type_name -> tether.v1.DeviceSlot
-	1,   // 44: tether.v1.SessionInfo.state:type_name -> tether.v1.SessionState
-	153, // 45: tether.v1.SessionInfo.todos:type_name -> tether.v1.Todo
-	2,   // 46: tether.v1.SessionInfo.host:type_name -> tether.v1.SessionHost
-	12,  // 47: tether.v1.AgentProfileList.profiles:type_name -> tether.v1.AgentProfile
-	154, // 48: tether.v1.TimelineUpdate.items:type_name -> tether.v1.TimelineItem
-	154, // 49: tether.v1.TimelinePage.items:type_name -> tether.v1.TimelineItem
-	155, // 50: tether.v1.ApprovalRequest.preview:type_name -> tether.v1.ToolCard
-	5,   // 51: tether.v1.ApprovalRequest.kind:type_name -> tether.v1.ApprovalRequest.Kind
-	3,   // 52: tether.v1.ApprovalDecision.decision:type_name -> tether.v1.Decision
-	129, // 53: tether.v1.ApprovalDecision.answers:type_name -> tether.v1.ApprovalDecision.AnswersEntry
-	3,   // 54: tether.v1.ApprovalResolved.decision:type_name -> tether.v1.Decision
-	22,  // 55: tether.v1.ClientList.clients:type_name -> tether.v1.ConnectedClient
-	8,   // 56: tether.v1.Welcome.nodes:type_name -> tether.v1.NodeStatus
-	11,  // 57: tether.v1.Welcome.sessions:type_name -> tether.v1.SessionInfo
-	17,  // 58: tether.v1.Welcome.pending_approvals:type_name -> tether.v1.ApprovalRequest
-	63,  // 59: tether.v1.Welcome.preferences:type_name -> tether.v1.Preferences
-	96,  // 60: tether.v1.Welcome.chats:type_name -> tether.v1.Chat
-	110, // 61: tether.v1.Welcome.update:type_name -> tether.v1.UpdateManifest
-	33,  // 62: tether.v1.Welcome.me:type_name -> tether.v1.User
-	33,  // 63: tether.v1.Welcome.users:type_name -> tether.v1.User
-	13,  // 64: tether.v1.Welcome.profiles:type_name -> tether.v1.AgentProfileList
-	77,  // 65: tether.v1.Welcome.token_status:type_name -> tether.v1.TokenStatus
-	33,  // 66: tether.v1.UserList.users:type_name -> tether.v1.User
-	36,  // 67: tether.v1.DeviceSlotList.slots:type_name -> tether.v1.DeviceSlot
-	8,   // 68: tether.v1.AgentHello.status:type_name -> tether.v1.NodeStatus
-	11,  // 69: tether.v1.SessionIndex.sessions:type_name -> tether.v1.SessionInfo
-	6,   // 70: tether.v1.RawEvents.source:type_name -> tether.v1.RawEvents.Source
-	132, // 71: tether.v1.AgentCommand.start:type_name -> tether.v1.AgentCommand.StartRun
-	133, // 72: tether.v1.AgentCommand.send:type_name -> tether.v1.AgentCommand.SendInput
-	138, // 73: tether.v1.AgentCommand.interrupt:type_name -> tether.v1.AgentCommand.Interrupt
-	139, // 74: tether.v1.AgentCommand.mirror:type_name -> tether.v1.AgentCommand.Mirror
-	140, // 75: tether.v1.AgentCommand.stop_mirror:type_name -> tether.v1.AgentCommand.StopMirror
-	141, // 76: tether.v1.AgentCommand.stop:type_name -> tether.v1.AgentCommand.Stop
-	142, // 77: tether.v1.AgentCommand.forget:type_name -> tether.v1.AgentCommand.Forget
-	143, // 78: tether.v1.AgentCommand.upload_transcript:type_name -> tether.v1.AgentCommand.UploadTranscript
-	144, // 79: tether.v1.AgentCommand.snapshot:type_name -> tether.v1.AgentCommand.SnapshotCodebase
-	145, // 80: tether.v1.AgentCommand.scan:type_name -> tether.v1.AgentCommand.ScanCodebases
-	148, // 81: tether.v1.AgentCommand.fetch:type_name -> tether.v1.AgentCommand.FetchAttachment
-	85,  // 82: tether.v1.AgentCommand.keys:type_name -> tether.v1.SendKeys
-	146, // 83: tether.v1.AgentCommand.capture:type_name -> tether.v1.AgentCommand.CaptureScreen
-	137, // 84: tether.v1.AgentCommand.set_mode:type_name -> tether.v1.AgentCommand.SetMode
-	147, // 85: tether.v1.AgentCommand.backup:type_name -> tether.v1.AgentCommand.BackupSessions
-	136, // 86: tether.v1.AgentCommand.self_update:type_name -> tether.v1.AgentCommand.SelfUpdate
-	134, // 87: tether.v1.AgentCommand.sync_history:type_name -> tether.v1.AgentCommand.SyncHistory
-	135, // 88: tether.v1.AgentCommand.history_ack:type_name -> tether.v1.AgentCommand.HistoryAck
-	131, // 89: tether.v1.AgentCommand.sync_project:type_name -> tether.v1.AgentCommand.SyncProject
-	130, // 90: tether.v1.AgentCommand.job:type_name -> tether.v1.AgentCommand.JobCommand
-	55,  // 91: tether.v1.Codebase.env:type_name -> tether.v1.EnvFile
-	47,  // 92: tether.v1.CodebaseList.codebases:type_name -> tether.v1.Codebase
-	49,  // 93: tether.v1.SnapshotManifest.files:type_name -> tether.v1.SnapshotFile
-	52,  // 94: tether.v1.SnapshotList.snapshots:type_name -> tether.v1.Snapshot
-	54,  // 95: tether.v1.EnvFile.keys:type_name -> tether.v1.EnvKey
-	55,  // 96: tether.v1.EnvFiles.files:type_name -> tether.v1.EnvFile
-	47,  // 97: tether.v1.FoundCodebases.codebases:type_name -> tether.v1.Codebase
-	58,  // 98: tether.v1.DeviceList.devices:type_name -> tether.v1.Device
-	58,  // 99: tether.v1.PairResult.device:type_name -> tether.v1.Device
-	33,  // 100: tether.v1.PairResult.user:type_name -> tether.v1.User
-	0,   // 101: tether.v1.TailnetDevice.state:type_name -> tether.v1.NodeState
-	64,  // 102: tether.v1.Tailnet.devices:type_name -> tether.v1.TailnetDevice
-	66,  // 103: tether.v1.LineageEvents.events:type_name -> tether.v1.LineageEvent
-	68,  // 104: tether.v1.UsageReport.entries:type_name -> tether.v1.UsageEntry
-	70,  // 105: tether.v1.NodeUsage.window:type_name -> tether.v1.UsageTotals
-	70,  // 106: tether.v1.NodeUsage.today:type_name -> tether.v1.UsageTotals
-	70,  // 107: tether.v1.NodeUsage.week:type_name -> tether.v1.UsageTotals
-	73,  // 108: tether.v1.NodeUsage.plan:type_name -> tether.v1.PlanUsage
-	72,  // 109: tether.v1.PlanUsage.limits:type_name -> tether.v1.PlanLimit
-	70,  // 110: tether.v1.SessionUsage.total:type_name -> tether.v1.UsageTotals
-	71,  // 111: tether.v1.UsageSummary.nodes:type_name -> tether.v1.NodeUsage
-	74,  // 112: tether.v1.UsageSummary.sessions:type_name -> tether.v1.SessionUsage
-	76,  // 113: tether.v1.TokenStatus.providers:type_name -> tether.v1.ProviderBudget
-	77,  // 114: tether.v1.TokenStatusList.statuses:type_name -> tether.v1.TokenStatus
-	80,  // 115: tether.v1.UsageEventList.events:type_name -> tether.v1.UsageEvent
-	82,  // 116: tether.v1.Workspaces.roots:type_name -> tether.v1.WorkspaceRoot
-	84,  // 117: tether.v1.ArtifactList.artifacts:type_name -> tether.v1.Artifact
-	84,  // 118: tether.v1.Upload.artifact:type_name -> tether.v1.Artifact
-	94,  // 119: tether.v1.PageList.pages:type_name -> tether.v1.Page
-	97,  // 120: tether.v1.Chat.target:type_name -> tether.v1.ChatTarget
-	98,  // 121: tether.v1.Chat.sessions:type_name -> tether.v1.ChatLink
-	39,  // 122: tether.v1.Chat.shares:type_name -> tether.v1.ChatShare
-	97,  // 123: tether.v1.CreateChat.target:type_name -> tether.v1.ChatTarget
-	97,  // 124: tether.v1.SetChatTarget.target:type_name -> tether.v1.ChatTarget
-	96,  // 125: tether.v1.ChatList.chats:type_name -> tether.v1.Chat
-	96,  // 126: tether.v1.ChatContext.chat:type_name -> tether.v1.Chat
-	104, // 127: tether.v1.ChatContext.messages:type_name -> tether.v1.ChatMessage
-	105, // 128: tether.v1.ChatContext.notes:type_name -> tether.v1.ChatNote
-	107, // 129: tether.v1.TargetSuggestions.candidates:type_name -> tether.v1.TargetCandidate
-	107, // 130: tether.v1.TargetSuggestions.pick:type_name -> tether.v1.TargetCandidate
-	151, // 131: tether.v1.UpdateManifest.platforms:type_name -> tether.v1.UpdateManifest.PlatformsEntry
-	114, // 132: tether.v1.HistoryPage.events:type_name -> tether.v1.HistoryEvent
-	114, // 133: tether.v1.HistoryHit.event:type_name -> tether.v1.HistoryEvent
-	116, // 134: tether.v1.HistorySearch.hits:type_name -> tether.v1.HistoryHit
-	114, // 135: tether.v1.HistoryChanges.events:type_name -> tether.v1.HistoryEvent
-	111, // 136: tether.v1.HistoryChanges.resets:type_name -> tether.v1.HistoryPosition
-	119, // 137: tether.v1.HistoryStatus.nodes:type_name -> tether.v1.HistoryNodeStatus
-	152, // 138: tether.v1.JobSpec.env:type_name -> tether.v1.JobSpec.EnvEntry
-	122, // 139: tether.v1.JobSpec.env_from:type_name -> tether.v1.EnvRef
-	123, // 140: tether.v1.Job.spec:type_name -> tether.v1.JobSpec
-	4,   // 141: tether.v1.Job.state:type_name -> tether.v1.JobState
-	124, // 142: tether.v1.JobList.jobs:type_name -> tether.v1.Job
-	124, // 143: tether.v1.JobReport.jobs:type_name -> tether.v1.Job
-	123, // 144: tether.v1.AgentCommand.JobCommand.spec:type_name -> tether.v1.JobSpec
-	149, // 145: tether.v1.AgentCommand.JobCommand.secret_env:type_name -> tether.v1.AgentCommand.JobCommand.SecretEnvEntry
-	84,  // 146: tether.v1.AgentCommand.StartRun.attachments:type_name -> tether.v1.Artifact
-	12,  // 147: tether.v1.AgentCommand.StartRun.profile:type_name -> tether.v1.AgentProfile
-	84,  // 148: tether.v1.AgentCommand.SendInput.attachments:type_name -> tether.v1.Artifact
-	111, // 149: tether.v1.AgentCommand.SyncHistory.positions:type_name -> tether.v1.HistoryPosition
-	109, // 150: tether.v1.AgentCommand.SelfUpdate.asset:type_name -> tether.v1.UpdateAsset
-	47,  // 151: tether.v1.AgentCommand.SnapshotCodebase.codebase:type_name -> tether.v1.Codebase
-	150, // 152: tether.v1.AgentCommand.BackupSessions.stored:type_name -> tether.v1.AgentCommand.BackupSessions.StoredEntry
-	84,  // 153: tether.v1.AgentCommand.FetchAttachment.artifact:type_name -> tether.v1.Artifact
-	109, // 154: tether.v1.UpdateManifest.PlatformsEntry.value:type_name -> tether.v1.UpdateAsset
-	155, // [155:155] is the sub-list for method output_type
-	155, // [155:155] is the sub-list for method input_type
-	155, // [155:155] is the sub-list for extension type_name
-	155, // [155:155] is the sub-list for extension extendee
-	0,   // [0:155] is the sub-list for field type_name
+	130, // 36: tether.v1.Frame.job_report:type_name -> tether.v1.JobReport
+	131, // 37: tether.v1.Frame.job_log:type_name -> tether.v1.JobLog
+	89,  // 38: tether.v1.Frame.exec_result:type_name -> tether.v1.ExecResult
+	91,  // 39: tether.v1.Frame.file_result:type_name -> tether.v1.FileResult
+	92,  // 40: tether.v1.Frame.job_log_page:type_name -> tether.v1.JobLogPage
+	46,  // 41: tether.v1.Frame.agent_command:type_name -> tether.v1.AgentCommand
+	10,  // 42: tether.v1.NodeStatus.checks:type_name -> tether.v1.DoctorCheck
+	9,   // 43: tether.v1.NodeStatus.gpus:type_name -> tether.v1.Gpu
+	0,   // 44: tether.v1.NodeStatus.state:type_name -> tether.v1.NodeState
+	35,  // 45: tether.v1.NodeStatus.grants:type_name -> tether.v1.DeviceGrant
+	36,  // 46: tether.v1.NodeStatus.slots:type_name -> tether.v1.DeviceSlot
+	1,   // 47: tether.v1.SessionInfo.state:type_name -> tether.v1.SessionState
+	162, // 48: tether.v1.SessionInfo.todos:type_name -> tether.v1.Todo
+	2,   // 49: tether.v1.SessionInfo.host:type_name -> tether.v1.SessionHost
+	12,  // 50: tether.v1.AgentProfileList.profiles:type_name -> tether.v1.AgentProfile
+	163, // 51: tether.v1.TimelineUpdate.items:type_name -> tether.v1.TimelineItem
+	163, // 52: tether.v1.TimelinePage.items:type_name -> tether.v1.TimelineItem
+	164, // 53: tether.v1.ApprovalRequest.preview:type_name -> tether.v1.ToolCard
+	5,   // 54: tether.v1.ApprovalRequest.kind:type_name -> tether.v1.ApprovalRequest.Kind
+	3,   // 55: tether.v1.ApprovalDecision.decision:type_name -> tether.v1.Decision
+	133, // 56: tether.v1.ApprovalDecision.answers:type_name -> tether.v1.ApprovalDecision.AnswersEntry
+	3,   // 57: tether.v1.ApprovalResolved.decision:type_name -> tether.v1.Decision
+	22,  // 58: tether.v1.ClientList.clients:type_name -> tether.v1.ConnectedClient
+	8,   // 59: tether.v1.Welcome.nodes:type_name -> tether.v1.NodeStatus
+	11,  // 60: tether.v1.Welcome.sessions:type_name -> tether.v1.SessionInfo
+	17,  // 61: tether.v1.Welcome.pending_approvals:type_name -> tether.v1.ApprovalRequest
+	63,  // 62: tether.v1.Welcome.preferences:type_name -> tether.v1.Preferences
+	100, // 63: tether.v1.Welcome.chats:type_name -> tether.v1.Chat
+	114, // 64: tether.v1.Welcome.update:type_name -> tether.v1.UpdateManifest
+	33,  // 65: tether.v1.Welcome.me:type_name -> tether.v1.User
+	33,  // 66: tether.v1.Welcome.users:type_name -> tether.v1.User
+	13,  // 67: tether.v1.Welcome.profiles:type_name -> tether.v1.AgentProfileList
+	77,  // 68: tether.v1.Welcome.token_status:type_name -> tether.v1.TokenStatus
+	33,  // 69: tether.v1.UserList.users:type_name -> tether.v1.User
+	36,  // 70: tether.v1.DeviceSlotList.slots:type_name -> tether.v1.DeviceSlot
+	8,   // 71: tether.v1.AgentHello.status:type_name -> tether.v1.NodeStatus
+	11,  // 72: tether.v1.SessionIndex.sessions:type_name -> tether.v1.SessionInfo
+	6,   // 73: tether.v1.RawEvents.source:type_name -> tether.v1.RawEvents.Source
+	139, // 74: tether.v1.AgentCommand.start:type_name -> tether.v1.AgentCommand.StartRun
+	140, // 75: tether.v1.AgentCommand.send:type_name -> tether.v1.AgentCommand.SendInput
+	145, // 76: tether.v1.AgentCommand.interrupt:type_name -> tether.v1.AgentCommand.Interrupt
+	146, // 77: tether.v1.AgentCommand.mirror:type_name -> tether.v1.AgentCommand.Mirror
+	147, // 78: tether.v1.AgentCommand.stop_mirror:type_name -> tether.v1.AgentCommand.StopMirror
+	148, // 79: tether.v1.AgentCommand.stop:type_name -> tether.v1.AgentCommand.Stop
+	149, // 80: tether.v1.AgentCommand.forget:type_name -> tether.v1.AgentCommand.Forget
+	150, // 81: tether.v1.AgentCommand.upload_transcript:type_name -> tether.v1.AgentCommand.UploadTranscript
+	151, // 82: tether.v1.AgentCommand.snapshot:type_name -> tether.v1.AgentCommand.SnapshotCodebase
+	152, // 83: tether.v1.AgentCommand.scan:type_name -> tether.v1.AgentCommand.ScanCodebases
+	155, // 84: tether.v1.AgentCommand.fetch:type_name -> tether.v1.AgentCommand.FetchAttachment
+	85,  // 85: tether.v1.AgentCommand.keys:type_name -> tether.v1.SendKeys
+	153, // 86: tether.v1.AgentCommand.capture:type_name -> tether.v1.AgentCommand.CaptureScreen
+	144, // 87: tether.v1.AgentCommand.set_mode:type_name -> tether.v1.AgentCommand.SetMode
+	154, // 88: tether.v1.AgentCommand.backup:type_name -> tether.v1.AgentCommand.BackupSessions
+	143, // 89: tether.v1.AgentCommand.self_update:type_name -> tether.v1.AgentCommand.SelfUpdate
+	141, // 90: tether.v1.AgentCommand.sync_history:type_name -> tether.v1.AgentCommand.SyncHistory
+	142, // 91: tether.v1.AgentCommand.history_ack:type_name -> tether.v1.AgentCommand.HistoryAck
+	138, // 92: tether.v1.AgentCommand.sync_project:type_name -> tether.v1.AgentCommand.SyncProject
+	137, // 93: tether.v1.AgentCommand.job:type_name -> tether.v1.AgentCommand.JobCommand
+	134, // 94: tether.v1.AgentCommand.exec:type_name -> tether.v1.AgentCommand.Exec
+	135, // 95: tether.v1.AgentCommand.file:type_name -> tether.v1.AgentCommand.FileOp
+	136, // 96: tether.v1.AgentCommand.log_query:type_name -> tether.v1.AgentCommand.JobLogQuery
+	55,  // 97: tether.v1.Codebase.env:type_name -> tether.v1.EnvFile
+	47,  // 98: tether.v1.CodebaseList.codebases:type_name -> tether.v1.Codebase
+	49,  // 99: tether.v1.SnapshotManifest.files:type_name -> tether.v1.SnapshotFile
+	52,  // 100: tether.v1.SnapshotList.snapshots:type_name -> tether.v1.Snapshot
+	54,  // 101: tether.v1.EnvFile.keys:type_name -> tether.v1.EnvKey
+	55,  // 102: tether.v1.EnvFiles.files:type_name -> tether.v1.EnvFile
+	47,  // 103: tether.v1.FoundCodebases.codebases:type_name -> tether.v1.Codebase
+	58,  // 104: tether.v1.DeviceList.devices:type_name -> tether.v1.Device
+	58,  // 105: tether.v1.PairResult.device:type_name -> tether.v1.Device
+	33,  // 106: tether.v1.PairResult.user:type_name -> tether.v1.User
+	0,   // 107: tether.v1.TailnetDevice.state:type_name -> tether.v1.NodeState
+	64,  // 108: tether.v1.Tailnet.devices:type_name -> tether.v1.TailnetDevice
+	66,  // 109: tether.v1.LineageEvents.events:type_name -> tether.v1.LineageEvent
+	68,  // 110: tether.v1.UsageReport.entries:type_name -> tether.v1.UsageEntry
+	70,  // 111: tether.v1.NodeUsage.window:type_name -> tether.v1.UsageTotals
+	70,  // 112: tether.v1.NodeUsage.today:type_name -> tether.v1.UsageTotals
+	70,  // 113: tether.v1.NodeUsage.week:type_name -> tether.v1.UsageTotals
+	73,  // 114: tether.v1.NodeUsage.plan:type_name -> tether.v1.PlanUsage
+	72,  // 115: tether.v1.PlanUsage.limits:type_name -> tether.v1.PlanLimit
+	70,  // 116: tether.v1.SessionUsage.total:type_name -> tether.v1.UsageTotals
+	71,  // 117: tether.v1.UsageSummary.nodes:type_name -> tether.v1.NodeUsage
+	74,  // 118: tether.v1.UsageSummary.sessions:type_name -> tether.v1.SessionUsage
+	76,  // 119: tether.v1.TokenStatus.providers:type_name -> tether.v1.ProviderBudget
+	77,  // 120: tether.v1.TokenStatusList.statuses:type_name -> tether.v1.TokenStatus
+	80,  // 121: tether.v1.UsageEventList.events:type_name -> tether.v1.UsageEvent
+	82,  // 122: tether.v1.Workspaces.roots:type_name -> tether.v1.WorkspaceRoot
+	90,  // 123: tether.v1.ExecResult.steps:type_name -> tether.v1.ExecStep
+	84,  // 124: tether.v1.ArtifactList.artifacts:type_name -> tether.v1.Artifact
+	84,  // 125: tether.v1.Upload.artifact:type_name -> tether.v1.Artifact
+	98,  // 126: tether.v1.PageList.pages:type_name -> tether.v1.Page
+	101, // 127: tether.v1.Chat.target:type_name -> tether.v1.ChatTarget
+	102, // 128: tether.v1.Chat.sessions:type_name -> tether.v1.ChatLink
+	39,  // 129: tether.v1.Chat.shares:type_name -> tether.v1.ChatShare
+	101, // 130: tether.v1.CreateChat.target:type_name -> tether.v1.ChatTarget
+	101, // 131: tether.v1.SetChatTarget.target:type_name -> tether.v1.ChatTarget
+	100, // 132: tether.v1.ChatList.chats:type_name -> tether.v1.Chat
+	100, // 133: tether.v1.ChatContext.chat:type_name -> tether.v1.Chat
+	108, // 134: tether.v1.ChatContext.messages:type_name -> tether.v1.ChatMessage
+	109, // 135: tether.v1.ChatContext.notes:type_name -> tether.v1.ChatNote
+	111, // 136: tether.v1.TargetSuggestions.candidates:type_name -> tether.v1.TargetCandidate
+	111, // 137: tether.v1.TargetSuggestions.pick:type_name -> tether.v1.TargetCandidate
+	160, // 138: tether.v1.UpdateManifest.platforms:type_name -> tether.v1.UpdateManifest.PlatformsEntry
+	118, // 139: tether.v1.HistoryPage.events:type_name -> tether.v1.HistoryEvent
+	118, // 140: tether.v1.HistoryHit.event:type_name -> tether.v1.HistoryEvent
+	120, // 141: tether.v1.HistorySearch.hits:type_name -> tether.v1.HistoryHit
+	118, // 142: tether.v1.HistoryChanges.events:type_name -> tether.v1.HistoryEvent
+	115, // 143: tether.v1.HistoryChanges.resets:type_name -> tether.v1.HistoryPosition
+	123, // 144: tether.v1.HistoryStatus.nodes:type_name -> tether.v1.HistoryNodeStatus
+	161, // 145: tether.v1.JobSpec.env:type_name -> tether.v1.JobSpec.EnvEntry
+	126, // 146: tether.v1.JobSpec.env_from:type_name -> tether.v1.EnvRef
+	127, // 147: tether.v1.Job.spec:type_name -> tether.v1.JobSpec
+	4,   // 148: tether.v1.Job.state:type_name -> tether.v1.JobState
+	128, // 149: tether.v1.JobList.jobs:type_name -> tether.v1.Job
+	128, // 150: tether.v1.JobReport.jobs:type_name -> tether.v1.Job
+	156, // 151: tether.v1.AgentCommand.Exec.env:type_name -> tether.v1.AgentCommand.Exec.EnvEntry
+	157, // 152: tether.v1.AgentCommand.Exec.secret_env:type_name -> tether.v1.AgentCommand.Exec.SecretEnvEntry
+	127, // 153: tether.v1.AgentCommand.JobCommand.spec:type_name -> tether.v1.JobSpec
+	158, // 154: tether.v1.AgentCommand.JobCommand.secret_env:type_name -> tether.v1.AgentCommand.JobCommand.SecretEnvEntry
+	84,  // 155: tether.v1.AgentCommand.StartRun.attachments:type_name -> tether.v1.Artifact
+	12,  // 156: tether.v1.AgentCommand.StartRun.profile:type_name -> tether.v1.AgentProfile
+	84,  // 157: tether.v1.AgentCommand.SendInput.attachments:type_name -> tether.v1.Artifact
+	115, // 158: tether.v1.AgentCommand.SyncHistory.positions:type_name -> tether.v1.HistoryPosition
+	113, // 159: tether.v1.AgentCommand.SelfUpdate.asset:type_name -> tether.v1.UpdateAsset
+	47,  // 160: tether.v1.AgentCommand.SnapshotCodebase.codebase:type_name -> tether.v1.Codebase
+	159, // 161: tether.v1.AgentCommand.BackupSessions.stored:type_name -> tether.v1.AgentCommand.BackupSessions.StoredEntry
+	84,  // 162: tether.v1.AgentCommand.FetchAttachment.artifact:type_name -> tether.v1.Artifact
+	113, // 163: tether.v1.UpdateManifest.PlatformsEntry.value:type_name -> tether.v1.UpdateAsset
+	164, // [164:164] is the sub-list for method output_type
+	164, // [164:164] is the sub-list for method input_type
+	164, // [164:164] is the sub-list for extension type_name
+	164, // [164:164] is the sub-list for extension extendee
+	0,   // [0:164] is the sub-list for field type_name
 }
 
 func init() { file_tether_v1_tether_proto_init() }
@@ -13353,6 +14408,9 @@ func file_tether_v1_tether_proto_init() {
 		(*Frame_SyncResult)(nil),
 		(*Frame_JobReport)(nil),
 		(*Frame_JobLog)(nil),
+		(*Frame_ExecResult)(nil),
+		(*Frame_FileResult)(nil),
+		(*Frame_JobLogPage)(nil),
 		(*Frame_AgentCommand)(nil),
 	}
 	file_tether_v1_tether_proto_msgTypes[39].OneofWrappers = []any{
@@ -13376,18 +14434,21 @@ func file_tether_v1_tether_proto_init() {
 		(*AgentCommand_HistoryAck_)(nil),
 		(*AgentCommand_SyncProject_)(nil),
 		(*AgentCommand_Job)(nil),
+		(*AgentCommand_Exec_)(nil),
+		(*AgentCommand_File)(nil),
+		(*AgentCommand_LogQuery)(nil),
 	}
 	file_tether_v1_tether_proto_msgTypes[56].OneofWrappers = []any{}
 	file_tether_v1_tether_proto_msgTypes[72].OneofWrappers = []any{}
-	file_tether_v1_tether_proto_msgTypes[89].OneofWrappers = []any{}
 	file_tether_v1_tether_proto_msgTypes[93].OneofWrappers = []any{}
+	file_tether_v1_tether_proto_msgTypes[97].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_v1_tether_proto_rawDesc), len(file_tether_v1_tether_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   146,
+			NumMessages:   155,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

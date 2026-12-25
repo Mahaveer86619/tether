@@ -12,7 +12,7 @@ func TestEveryToolTellsAModelWhatItDoesAndHowToCallIt(t *testing.T) {
 		"List": true, "Read": true, "Start": true, "Create": true, "Explain": true,
 		"Save": true, "Choose": true, "Show": true, "Change": true, "Delegate": true,
 		"Wait": true, "Collect": true, "Stop": true, "Record": true, "Send": true, "Attach": true,
-		"Correct": true, "Pause": true, "Resume": true,
+		"Correct": true, "Pause": true, "Resume": true, "Run": true, "Write": true, "Forget": true,
 	}
 	seen := map[string]bool{}
 	for _, tool := range mcpTools {

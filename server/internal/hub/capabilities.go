@@ -47,8 +47,15 @@ func (h *Hub) capabilityGuide(caller identity) string {
 	}
 	b.WriteString("list_nodes returns the same data as JSON. Jobs and sessions run on a machine only while its agent is online; a device that is off or asleep cannot start anything.\n\n")
 
+	b.WriteString("## Working on a device directly\n\n")
+	b.WriteString("Most of what you want from a machine finishes on its own, and each of these is one call that blocks and hands back the result. Do not make a job for them, and never write a polling loop:\n")
+	b.WriteString("- `run` runs a command (or `steps`, several in order) and returns the exit code with stdout and stderr apart. A later step is skipped once one fails, unless `continue_on_error`; a pipeline fails when any stage did, unless `pipefail` is false. Output over `max_bytes` per stream is dropped and `truncated` is set; passing `timeout_seconds` kills the command and sets `timed_out`.\n")
+	b.WriteString("- `read_file`, `write_file` and `edit_file` work on one file without a shell, so there is no heredoc to quote and no sed to escape. `edit_file` matches `old_string` exactly and refuses an ambiguous match.\n")
+	b.WriteString("- `wait_for` blocks until a command on the device succeeds or its output matches, checking every `interval_seconds` at the hub. This is how to wait for work Tether did not start: a server already running, someone else's build, a port coming up.\n")
+	b.WriteString("- Secrets stay out of your context: pass `secrets_from` (a sealed file of the project) and `env` (its keys) to `run` or `start_job`, and the values are put in the environment and redacted from every result and log. The file tools refuse to open a sealed file at all.\n\n")
+
 	b.WriteString("## Jobs\n\n")
-	b.WriteString("Start a server, script or training run with start_job; it runs outside any session and keeps running when your turn ends. `needs_gpu` picks an online machine with a GPU (the one with the fewest jobs); `port` gives the user a link on the tailnet; `secrets_from` takes keys from the project's sealed setup file; `restart` is never, on-failure or always. Follow a job with wait_for_job (blocks until it finishes) or job_status and job_logs. Stop, pause and resume it with stop_job, pause_job and resume_job.\n\n")
+	b.WriteString("Only for work that must outlive the call. Start a server, script or training run with start_job; it runs outside any session and keeps running when your turn ends. `needs_gpu` picks an online machine with a GPU (the one with the fewest jobs); `port` gives the user a link on the tailnet; `secrets_from` takes keys from the project's sealed setup file; `restart` is never, on-failure or always. Follow a job with wait_for_job (blocks until it finishes) or job_status and job_logs. job_logs takes head, tail, offset+limit, a `match` regular expression and `since_offset`, read from the whole log file on the device, so the first section of a long run is not lost and a large build log is filtered there. Stop, pause and resume it with stop_job, pause_job and resume_job; delete_job forgets a finished one, and a job that ran briefly and ended well is forgotten by itself after a while.\n\n")
 	b.WriteString("Limits: a job runs on one machine's agent and does not move. On Windows it runs through `cmd /d /s /c`, so its command line is limited to 8191 characters; put a longer script in a file and run the file. A stopped job's child processes end with it, and a paused job keeps its memory and GPU held.\n\n")
 
 	b.WriteString("## Sessions and workers\n\n")
@@ -81,7 +88,9 @@ func (h *Hub) capabilityGuide(caller identity) string {
 	b.WriteString("- One hub serves everything: if the hub is down, no device, session, job or artifact is reachable. It is a single point of failure.\n")
 	b.WriteString("- Destructive or privileged actions (stopping work, changing budgets, writing to devices) can require the user's approval; do not assume a request is allowed.\n")
 	b.WriteString("- A teammate's device is usable only where its owner gave a grant: read, jobs, or full Claude access. A Claude session on it needs full access.\n")
-	fmt.Fprintf(&b, "- The wait tools (wait_for_session, wait_for_job, wait_for_jobs, wait_for_subagents) block for at most %d seconds (default 300). If your client times out first, the call's result never arrives even though the work continues: call job_status or read_session again, then wait again. When a wait cannot block long enough, check again in about 30 seconds instead of polling in a burst.\n\n", mcpWaitMax)
+	fmt.Fprintf(&b, "- run, read_file, write_file, edit_file and wait_for need the device's agent to be %s or newer; an older one is told so rather than left to time out, and start_job still works there.\n", execAgentVersion)
+	b.WriteString("- A truncated result is always flagged: run and read_file set truncated, job_logs says so in its header. Nothing is ever cut silently.\n")
+	fmt.Fprintf(&b, "- The wait tools (wait_for, wait_for_session, wait_for_job, wait_for_jobs, wait_for_subagents) block for at most %d seconds (default 300). If your client times out first, the call's result never arrives even though the work continues: call job_status or read_session again, then wait again. When a wait cannot block long enough, check again in about 30 seconds instead of polling in a burst.\n\n", mcpWaitMax)
 
 	b.WriteString("## Tools\n\n")
 	b.WriteString("Each tool below is live from this hub. The example is one call's arguments.\n\n")

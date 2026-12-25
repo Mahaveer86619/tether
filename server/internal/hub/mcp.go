@@ -372,6 +372,7 @@ func init() {
 			call:    (*Hub).mcpSaveArtifact,
 		},
 	}
+	mcpTools = append(mcpTools, runTools...)
 	mcpTools = append(mcpTools, jobTools...)
 }
 

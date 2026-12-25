@@ -37,6 +37,30 @@ States: `starting` (a server until its port takes connections on localhost), `ru
 - **Waiting for free time.** A job with `queueWhenBusy`, `schedule: "next_free"` or a booked slot id is created as `queued` when the device is busy or outside the user's allowed hours; a plain job is refused instead. Every 15 seconds the scheduler dispatches waiting jobs in creation order when the window or their slot opens, and pauses running non-owner jobs when it closes. A job tied to a slot waits for that slot even if the grant window is open; a cancelled slot leaves it queued. The owner of a device is never paused.
 - **Who may use a device.** A grant gives a user `full` or `jobs` access, with optional hours, weekdays and a time zone (equal start and end hours mean 24/7; a start after the end spans midnight). A booked `DeviceSlot` gives its user the node for that block; overlapping bookings are refused. The device owner always keeps priority and can cancel any booking.
 
+## Direct commands and files
+
+A job is the wrong shape for most of what an agent wants from a machine. Reading a file, grepping a log, curling a local port, checking `git status` — each finishes in seconds, and as a job it costs `start_job`, `wait_for_job` and usually `job_logs` as well, then leaves a record behind for ever. The direct tools are the answer: one call, blocking, nothing kept.
+
+They share one shape. The hub sends a command carrying a fresh id, parks the caller on a channel in `h.nodeWait[id]`, and the agent answers one frame echoing that id (`server/internal/hub/nodeask.go`). An agent older than **1.1.0** would ignore the command, so the hub checks `NodeStatus.agent_version` first and refuses with a message naming the version rather than letting the call sit until it times out. A version it cannot parse (a development build) is let through.
+
+| Tool | What the agent does |
+|---|---|
+| `run` | `jobs.Run` (`server/internal/jobs/exec.go`) runs each step in the platform's shell in the job's folder, capturing stdout and stderr into separate capped buffers. Each step is its own process group, so a timeout kills the children too. |
+| `read_file`, `write_file`, `edit_file` | `server/internal/nodefs` — plain filesystem work, no shell, so nothing has to be quoted. |
+| `wait_for` | Nothing new: the hub runs the caller's check as an exec every `interval_seconds` until it passes. The polling is the hub's, never the model's. |
+| `job_logs` with `head`, `offset`, `limit`, `match` or `since_offset` | `Supervisor.Page` (`logpage.go`) scans the job's whole log file once, applies the regular expression there, and sends back only the page. The hub holds 2000 lines; the device holds the log. |
+
+What the design insists on:
+
+- **Nothing is cut silently.** Output over `max_bytes` per stream sets `truncated`; a page cut short says so; a read that stopped short says which `offset` to read on from. A model that cannot tell a short result from a complete one will reason from half the facts.
+- **A failure in the middle is never hidden.** With `steps`, each command runs separately and reports its own exit code and output, and the rest are skipped once one fails (`continue_on_error` keeps them going). For one command, `pipefail` is on by default — POSIX `sh` has no `pipefail`, so bash is used where the device has it.
+- **A timeout is a kill, and is said to be.** The step's process group is killed, `timed_out` is set, and the whole run reports the reason. A command that quietly kept running would be worse than one that failed.
+- **A secret is used, not seen.** `secrets_from` and `env` resolve through the same vault path as a job's `env_from`; the values go into the command's environment and are replaced by `[redacted:KEY]` in every stream, every step and every job log line before a model sees them (`redactExec`, `redactLines`). The file tools refuse `.env` and friends outright — a tool that can read the vault's files makes the redaction pointless.
+
+## Clearing up
+
+`delete_job` forgets a finished job and its log. Beyond that the hub reaps every 15 seconds (`reapJobs`): a job that ran for under a minute, exited 0, and ended more than 15 minutes ago is forgotten, and only the newest 200 finished jobs are kept however long they took. Anything that failed, was stopped or did real work stays until someone drops it.
+
 REST, MCP tools and frames are listed in [protocol.md](protocol.md#jobs).
 
 ## Device hardware
