@@ -186,7 +186,7 @@ func runStep(ctx context.Context, sr *ExecStepResult, dir string, env []string, 
 	case <-timer.C:
 		g.kill()
 		sr.TimedOut, sr.ExitCode = true, -1
-		sr.Err = fmt.Sprintf("killed after %s: the command passed its timeout", timeout)
+		sr.Err = fmt.Sprintf("killed after %s: the command passed its timeout", timeout.Round(time.Millisecond))
 		select {
 		case <-done:
 		case <-time.After(execReapGrace):
