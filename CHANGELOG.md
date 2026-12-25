@@ -2,6 +2,12 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.1.2
+
+- **A Windows agent that updates itself starts again.** It did not: the restart ran `timeout` to wait for the old agent to exit, but the relaunch has no console, so `timeout` failed at once and `schtasks /Run` fired while the old agent still held the task — which Task Scheduler then dropped, because the task may not run twice. The device went silent until someone logged in or reinstalled it by hand, and the hub said nothing. It waits with `ping` now, which needs no console, and asks three times over about nine seconds; the task's `IgnoreNew` setting is what makes asking again safe, since a second agent can never start alongside the first. ([#96](https://github.com/Mahaveer86619/tether/issues/96))
+
+This had been swallowing devices quietly for weeks: `gpu-desktop` on 22 December and `laptop` on 25 December both vanished within two minutes of being offered an update, each with the new binary on disk and `"starts": 0` in its marker file. An agent still on 1.1.1 or older carries the old restart, so it needs one manual start after taking this release; after that it looks after itself.
+
 ## 1.1.1
 
 Three things the first live run of 1.1.0 showed.
