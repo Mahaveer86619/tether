@@ -55,6 +55,8 @@ What the design insists on:
 - **Nothing is cut silently.** Output over `max_bytes` per stream sets `truncated`; a page cut short says so; a read that stopped short says which `offset` to read on from. A model that cannot tell a short result from a complete one will reason from half the facts.
 - **A failure in the middle is never hidden.** With `steps`, each command runs separately and reports its own exit code and output, and the rest are skipped once one fails (`continue_on_error` keeps them going). For one command, `pipefail` is on by default — POSIX `sh` has no `pipefail`, so bash is used where the device has it.
 - **A timeout is a kill, and is said to be.** The step's process group is killed, `timed_out` is set, and the whole run reports the reason. A command that quietly kept running would be worse than one that failed.
+- **Nothing survives the call.** The group is killed when the step ends too, as a job's is, so `run` cannot leave a stray process behind — and so `run "something &"` does not work. That is `start_job`'s job, and the tool's description says so.
+- **A skipped step has no exit code.** It never ran, so the result says `skipped: it did not run` rather than `exit_code: 0`, which would read as success.
 - **A secret is used, not seen.** `secrets_from` and `env` resolve through the same vault path as a job's `env_from`; the values go into the command's environment and are replaced by `[redacted:KEY]` in every stream, every step and every job log line before a model sees them (`redactExec`, `redactLines`). The file tools refuse `.env` and friends outright — a tool that can read the vault's files makes the redaction pointless.
 
 ## Clearing up

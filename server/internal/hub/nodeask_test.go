@@ -176,10 +176,15 @@ func TestEveryStepsExitCodeAndOutputComeBackApart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"step 1", "step 2", "exit_code: 3", "boom", "(skipped)"} {
+	for _, want := range []string{"step 1", "step 2", "exit_code: 3", "boom", "skipped: it did not run"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the per-step result %q does not hold %q", text, want)
 		}
+	}
+	// A step that never ran must not read as one that succeeded.
+	_, third, _ := strings.Cut(text, "--- step 3")
+	if strings.Contains(third, "exit_code") {
+		t.Errorf("a skipped step was given an exit code: %q", third)
 	}
 	if asked := node.asked(); len(asked) != 1 || len(asked[0].Steps) != 3 {
 		t.Errorf("three steps should go across in one command, got %+v", asked)

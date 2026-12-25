@@ -2,6 +2,14 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.1.1
+
+Three things the first live run of 1.1.0 showed.
+
+- **A skipped step no longer reads as a successful one.** A step that never ran was reported as `exit_code: 0` beside `(skipped)`; it now says `skipped: it did not run` and carries no exit code at all.
+- **`run` says that nothing survives the call.** When the command ends, whatever it left running ends with it, as a job's process group does — so `run "something &"` does not work, and the tool's description and the guide now point at `start_job` for that.
+- **A kill reports a round number.** `killed after 2.99998626s` is now `killed after 3s`.
+
 ## 1.1.0
 
 Fewer calls, fewer blind spots. An agent driving Tether spent most of its jobs on `cat`, `grep`, `tail` and a `curl` against localhost — three calls each and a job record left behind for every one. That work is now one call, and the things that used to be guessed at are said out loud.

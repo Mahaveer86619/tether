@@ -32,6 +32,7 @@ var runTools = []mcpTool{
 			"start_job is only for work that must outlive the call: a server, a long build, a training run. " +
 			"Pass steps instead of command to run several commands in order: each one's exit code and output come back separately, and by default the rest are skipped once one fails, so a failure in the middle is never hidden. " +
 			"Output over max_bytes per stream is dropped and truncated is set; a command that passes timeout_seconds is killed and timed_out is set. " +
+			"Nothing survives the call: when the command ends, whatever it left running ends with it, so backgrounding something with & does not work here — use start_job for that. " +
 			"To use a secret, name its file in secrets_from and its keys in env: the values are put in the command's environment and never appear in the result.",
 		InputSchema: map[string]any{
 			"type": "object",
@@ -178,9 +179,13 @@ func execText(node string, res *v1.ExecResult, perStep bool) string {
 	}
 	if perStep {
 		for i, s := range res.Steps {
-			fmt.Fprintf(&b, "\n\n--- step %d: %s\nexit_code: %d", i+1, s.Command, s.ExitCode)
+			fmt.Fprintf(&b, "\n\n--- step %d: %s\n", i+1, s.Command)
+			// A skipped step never ran, so it has no exit code; printing 0
+			// would read as success.
 			if s.Skipped {
-				b.WriteString(" (skipped)")
+				b.WriteString("skipped: it did not run")
+			} else {
+				fmt.Fprintf(&b, "exit_code: %d", s.ExitCode)
 			}
 			if s.TimedOut {
 				b.WriteString("\ntimed_out: true")
