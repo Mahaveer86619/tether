@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	v1 "github.com/Mahaveer86619/tether/server/gen/tether/v1"
 )
 
@@ -13,7 +15,8 @@ var jobTools = []mcpTool{
 	{
 		Name: "start_job",
 		Description: "Start a job: a server, script or training run that a machine's agent runs and supervises, outside any session. " +
-			"It keeps running when this session ends. Returns the job id; follow it with wait_for_job, job_status and job_logs.",
+			"It keeps running when this session ends. Returns the job id at once; follow it with wait_for_job, job_status and job_logs. " +
+			"Only for work that must outlive this call. For anything that finishes on its own — reading a file, grepping, curling a port, a quick build — use run, which blocks and hands back the output in one call and leaves no job behind.",
 		InputSchema: schema([]string{"command", "cwd"}, map[string]string{
 			"command":      "string: the command, run by the machine's shell",
 			"cwd":          "string: the folder on that machine",
@@ -36,11 +39,21 @@ var jobTools = []mcpTool{
 		call:        (*Hub).mcpJobStatus,
 	},
 	{
-		Name:        "job_logs",
-		Description: "Read the last lines of a job's output.",
-		InputSchema: schema([]string{"id"}, map[string]string{"id": "string: the job", "tail": "integer: how many lines (default 200, at most 2000)"}),
-		Example:     `{"id":"a1b2c3","tail":50}`,
-		call:        (*Hub).mcpJobLogs,
+		Name: "job_logs",
+		Description: "Read a job's output. By default the last lines; pass head for the first ones instead, offset and limit to page from the start, match to keep only the lines of a regular expression, or since_offset to continue where a previous call ended. " +
+			"head, offset, limit, match and since_offset read the whole log file on the device, so the first section of a long run is not lost and a large build log is filtered there rather than shipped here. " +
+			"Every answer says the file's line count and next_offset, and sets truncated when the page was cut.",
+		InputSchema: schema([]string{"id"}, map[string]string{
+			"id":           "string: the job",
+			"tail":         "integer: how many lines from the end (default 200, at most 2000)",
+			"head":         "integer: how many lines from the start instead",
+			"offset":       "integer: skip this many lines from the start, then take limit",
+			"limit":        "integer: how many lines with offset or match (default 200, at most 2000)",
+			"match":        "string: a regular expression; only lines matching it",
+			"since_offset": "integer: the byte offset a previous call returned as next_offset",
+		}),
+		Example: `{"id":"a1b2c3","match":"ERROR|FAILED","limit":50}`,
+		call:    (*Hub).mcpJobLogs,
 	},
 	{
 		Name: "wait_for_job",
@@ -165,12 +178,26 @@ func (h *Hub) mcpJobStatus(caller identity, args map[string]any) (string, error)
 }
 
 func (h *Hub) mcpJobLogs(caller identity, args map[string]any) (string, error) {
+	id := str(args, "id")
+	h.mu.Lock()
+	if !h.can(caller, actView, objJob, id) {
+		h.mu.Unlock()
+		return "", fmt.Errorf("unknown job %s", id)
+	}
+	j := h.jobs[id]
+	if j == nil {
+		h.mu.Unlock()
+		return "", fmt.Errorf("unknown job %s", id)
+	}
+	node, secret := j.Spec.GetNode(), h.jobSecretVals[id]
+	h.mu.Unlock()
+
+	if paged(args) {
+		return h.jobLogPage(node, id, args, secret)
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if !h.can(caller, actView, objJob, str(args, "id")) {
-		return "", fmt.Errorf("unknown job %s", str(args, "id"))
-	}
-	t, err := h.jobTail(str(args, "id"), min(num(args, "tail", defaultJobTail), jobLogLines))
+	t, err := h.jobTail(id, min(num(args, "tail", defaultJobTail), jobLogLines))
 	if err != nil {
 		return "", opErr(err)
 	}
@@ -178,6 +205,56 @@ func (h *Hub) mcpJobLogs(caller identity, args map[string]any) (string, error) {
 		return "No output yet.", nil
 	}
 	return strings.Join(t.Lines, "\n"), nil
+}
+
+// paged says whether job_logs was asked for anything the hub's tail of the
+// log cannot answer, and so must go to the device.
+func paged(args map[string]any) bool {
+	for _, k := range []string{"head", "offset", "limit", "match", "since_offset"} {
+		if _, ok := args[k]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// jobLogPage asks the device for part of the job's whole log file.
+func (h *Hub) jobLogPage(node, id string, args map[string]any, secret map[string]string) (string, error) {
+	q := &v1.AgentCommand_JobLogQuery{
+		Id: uuid.NewString(), Job: id,
+		Head: int32(num(args, "head", 0)), Tail: int32(num(args, "tail", 0)),
+		Offset: int32(num(args, "offset", 0)), Limit: int32(num(args, "limit", 0)),
+		Match: str(args, "match"),
+	}
+	if n := optNum(args, "since_offset"); n != nil && *n > 0 {
+		q.SinceOffset = *n
+	}
+	v, aerr := h.askNode(node, q.Id, q, time.Minute)
+	if aerr != nil {
+		return "", opErr(aerr)
+	}
+	page, ok := v.(*v1.JobLogPage)
+	if !ok {
+		return "", fmt.Errorf("%s answered with something unexpected", node)
+	}
+	if page.Error != "" {
+		return "", fmt.Errorf("%s", page.Error)
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "job %s on %s: %d lines in the log", id, node, page.TotalLines)
+	if q.Match != "" {
+		fmt.Fprintf(&b, ", %d matching %q", page.Matched, q.Match)
+	}
+	fmt.Fprintf(&b, "; showing %d from line %d, next_offset %d", len(page.Lines), page.FirstLine, page.NextOffset)
+	if page.Truncated {
+		b.WriteString("\ntruncated: true — the page was cut; raise limit, narrow match, or read on with since_offset")
+	}
+	if len(page.Lines) == 0 {
+		b.WriteString("\n\n(no lines)")
+		return b.String(), nil
+	}
+	fmt.Fprintf(&b, "\n\n%s", strings.Join(redactLines(page.Lines, secret), "\n"))
+	return b.String(), nil
 }
 
 func (h *Hub) mcpWaitJob(caller identity, args map[string]any) (string, error) {

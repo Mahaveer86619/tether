@@ -79,6 +79,12 @@ message Frame {
     JobReport job_report = 62;
     // New lines of a job's output.
     JobLog job_log = 63;
+    // How an Exec went (agent -> hub).
+    ExecResult exec_result = 64;
+    // How a FileOp went (agent -> hub).
+    FileResult file_result = 65;
+    // A page of a job's log file (agent -> hub).
+    JobLogPage job_log_page = 66;
     // Also reuses approval_requested, approval_resolved (answered in the
     // terminal) and node_status (agent -> hub).
 
@@ -610,6 +616,78 @@ message AgentCommand {
     SyncProject sync_project = 19;
     // Start, stop, pause, resume or restart a job; answered with a JobReport.
     JobCommand job = 20;
+    // Run a short command and capture its output; answered with an ExecResult.
+    Exec exec = 21;
+    // Read, write or edit one file; answered with a FileResult.
+    FileOp file = 22;
+    // Page or filter a job's log file; answered with a JobLogPage.
+    JobLogQuery log_query = 23;
+  }
+
+  // Exec runs one or more short commands in cwd and captures their output,
+  // without making a job. The agent kills a step that outlasts its timeout.
+  message Exec {
+    // Echoed in the ExecResult.
+    string id = 1;
+    string cwd = 2;
+    // Run in order, each in its own shell. One command is one step.
+    repeated string steps = 3;
+    // Keep going after a step fails; by default the rest are skipped.
+    bool continue_on_error = 4;
+    // Whole-run limit; the agent kills what is still running when it passes.
+    int32 timeout_seconds = 5;
+    string stdin = 6;
+    map<string, string> env = 7;
+    // Values for the hub-resolved secret references; never written to disk
+    // and redacted from the result by the hub.
+    map<string, string> secret_env = 8;
+    // Per-stream byte cap; what is over it is dropped and flagged.
+    int64 max_bytes = 9;
+    // Fail a pipeline whose earlier stage failed (bash -o pipefail where a
+    // POSIX shell has it). Default on.
+    bool pipefail = 10;
+  }
+
+  // FileOp reads, writes or edits one file on the node.
+  message FileOp {
+    // Echoed in the FileResult.
+    string id = 1;
+    // read, write or edit.
+    string op = 2;
+    string path = 3;
+    // write: the whole new content.
+    string content = 4;
+    // edit: the text to find, and what replaces it.
+    string old_string = 5;
+    string new_string = 6;
+    // read: the first line (1-based) and how many lines.
+    int32 offset = 7;
+    int32 limit = 8;
+    // write: the file's mode, 0 for 0644.
+    uint32 mode = 9;
+    int64 max_bytes = 10;
+    // edit: replace every occurrence instead of refusing an ambiguous match.
+    bool replace_all = 11;
+    // write: append instead of replacing the file.
+    bool append = 12;
+  }
+
+  // JobLogQuery pages or filters a job's whole log file on the node, which
+  // keeps far more than the tail the hub holds.
+  message JobLogQuery {
+    // Echoed in the JobLogPage.
+    string id = 1;
+    string job = 2;
+    // The first lines (head) or the last ones (tail); offset+limit pages
+    // from the start; since_offset continues from a byte offset.
+    int32 head = 3;
+    int32 tail = 4;
+    int32 offset = 5;
+    int32 limit = 6;
+    // Only lines matching this regular expression.
+    string match = 7;
+    int64 since_offset = 8;
+    int64 max_bytes = 9;
   }
 
   message JobCommand {
@@ -1177,6 +1255,70 @@ message SyncResult {
   // The commit the folder is at afterwards.
   string head = 7;
   bool changed = 8;
+}
+
+// ExecResult is how an AgentCommand.Exec went. The top-level fields are the
+// whole run: the last step's exit code, and every step's output joined.
+message ExecResult {
+  string id = 1;
+  int32 exit_code = 2;
+  string stdout = 3;
+  string stderr = 4;
+  // Output passed max_bytes and what is over it was dropped.
+  bool truncated = 5;
+  // The run passed its timeout and the agent killed it.
+  bool timed_out = 6;
+  int64 duration_ms = 7;
+  // Set when nothing could be run at all (no such folder, no shell).
+  string error = 8;
+  repeated ExecStep steps = 9;
+}
+
+message ExecStep {
+  string command = 1;
+  int32 exit_code = 2;
+  string stdout = 3;
+  string stderr = 4;
+  bool truncated = 5;
+  bool timed_out = 6;
+  int64 duration_ms = 7;
+  // Not run: an earlier step failed.
+  bool skipped = 8;
+  string error = 9;
+}
+
+// FileResult is how an AgentCommand.FileOp went.
+message FileResult {
+  string id = 1;
+  bool ok = 2;
+  string error = 3;
+  // read: the lines asked for, joined by \n.
+  string content = 4;
+  bool truncated = 5;
+  // The file's size and line count after the operation.
+  int64 size = 6;
+  int32 lines = 7;
+  // read: the 1-based line content starts at.
+  int32 first_line = 8;
+  // edit: how many occurrences were replaced.
+  int32 replacements = 9;
+  // The path the node used, after ~ and environment variables.
+  string path = 10;
+}
+
+// JobLogPage answers an AgentCommand.JobLogQuery.
+message JobLogPage {
+  string id = 1;
+  repeated string lines = 2;
+  // The 1-based line lines[0] is, counting from the start of the file.
+  int32 first_line = 3;
+  int32 total_lines = 4;
+  // The byte offset just past what was read, for the next since_offset.
+  int64 next_offset = 5;
+  bool truncated = 6;
+  string error = 7;
+  // How many lines matched, when match was given.
+  int32 matched = 8;
 }
 
 message ModeResult {

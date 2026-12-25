@@ -2,6 +2,20 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.1.0
+
+Fewer calls, fewer blind spots. An agent driving Tether spent most of its jobs on `cat`, `grep`, `tail` and a `curl` against localhost — three calls each and a job record left behind for every one. That work is now one call, and the things that used to be guessed at are said out loud.
+
+- **`run`: a command and its output, in one call.** It blocks until the command ends and returns the exit code with stdout and stderr **apart**, without making a job. Pass `steps` to run several in order: each one's exit code and output come back separately and the rest are skipped once one fails, so a failure in the middle of `cmd1; cmd2; cmd3` is never hidden. A pipeline fails when any stage did (`pipefail`, on by default). `start_job` is unchanged and stays for work that must outlive the call; its description now says so.
+- **Nothing is cut silently.** Output over `max_bytes` per stream sets `truncated`; a command that passes `timeout_seconds` has its whole process group killed and sets `timed_out` with the reason; a short read says which `offset` to read on from.
+- **`read_file`, `write_file`, `edit_file`.** One file on a device, with no shell in the way: no heredoc to quote, no `sed` with hand-escaped `$` and `&`. `edit_file` matches `old_string` exactly and **refuses an ambiguous match** instead of guessing, says how many times it found it, and keeps the file's line endings.
+- **`wait_for`: block on work Tether did not start.** It runs a check on the device every `interval_seconds` until the exit code or a `match` regular expression says done — an existing server, someone else's build, a port coming up. The hub does the polling; the agent makes one call. Same 900-second cap and "call again to keep waiting" as the other wait tools.
+- **`job_logs` is no longer tail-only.** `head`, `offset`+`limit`, a `match` regular expression and `since_offset` read the job's whole log file on the device, so the first section of a long run is not lost and a 50 MB build log is filtered there rather than shipped here. `tail` alone behaves exactly as before.
+- **Secrets are used, not seen.** `secrets_from` and `env` work from `run` as well as `start_job`: the values are put in the command's environment and replaced by `[redacted:KEY]` in every stream, every step and every job log line. The file tools refuse `.env` and the like outright.
+- **Job records stop piling up.** `delete_job` forgets a finished job and its log, and the hub reaps by itself: a job that ran under a minute, exited 0 and ended over 15 minutes ago is dropped, and only the newest 200 finished jobs are kept. Anything that failed, was stopped or did real work stays.
+
+The new tools need a device agent on **1.1.0** or newer; an older one is refused with a message naming its version rather than left to time out, and `start_job` still works there. Agents update themselves when idle.
+
 ## 1.0.1
 
 - **Notifications are per chat, and off until you turn them on.** Each chat has a notify flag (the bell in its header, `PATCH /api/v1/chats/{id}` with `notify`, the `set_chat_notify` tool, `tetherctl chat-notify <chat> on|off`). Only a chat with the flag on tells you when a turn finishes or fails; a session outside any chat never notifies. The global switch in Settings still only turns delivery on or off, and never overrides a chat that is off. A looping session no longer floods the phone.

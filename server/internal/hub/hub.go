@@ -159,6 +159,11 @@ type Hub struct {
 	jobSeenAt map[string]time.Time
 	jobNodes  map[string]bool     // nodes whose agent runs jobs, see jobs.go
 	jobCh     chan struct{}       // closed and replaced when a job changes, for wait_for_job
+	// job -> the secret values it was given, so they can be kept out of
+	// its output. In memory only; a restarted hub has none.
+	jobSecretVals map[string]map[string]string
+	// Commands waiting for one node's answer, by command id, see nodeask.go.
+	nodeWait map[string]chan any
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it
@@ -208,6 +213,9 @@ func New(cfg Config, st *store.Store) (*Hub, error) {
 		jobSeenAt:    map[string]time.Time{},
 		jobNodes:     map[string]bool{},
 		jobCh:        make(chan struct{}),
+
+		jobSecretVals: map[string]map[string]string{},
+		nodeWait:      map[string]chan any{},
 		seenSaved:    map[string]int64{},
 	}
 	devices, err := st.Devices()
@@ -849,6 +857,12 @@ func (h *Hub) onAgent(node string, f *v1.Frame) {
 		h.noteJobReport(node, b.JobReport)
 	case *v1.Frame_JobLog:
 		h.noteJobLog(node, b.JobLog)
+	case *v1.Frame_ExecResult:
+		h.noteNodeAnswer(b.ExecResult.Id, b.ExecResult)
+	case *v1.Frame_FileResult:
+		h.noteNodeAnswer(b.FileResult.Id, b.FileResult)
+	case *v1.Frame_JobLogPage:
+		h.noteNodeAnswer(b.JobLogPage.Id, b.JobLogPage)
 	case *v1.Frame_CommandResult:
 		h.noteCommandResult(node, b.CommandResult)
 	case *v1.Frame_HistoryChunk:

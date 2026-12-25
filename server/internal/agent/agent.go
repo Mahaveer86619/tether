@@ -301,6 +301,12 @@ func (a *Agent) onFrame(f *v1.Frame) {
 			go a.backup(op.Backup.Stored)
 		case *v1.AgentCommand_Job:
 			go a.jobCommand(op.Job)
+		case *v1.AgentCommand_Exec_:
+			go a.exec(op.Exec)
+		case *v1.AgentCommand_File:
+			go a.fileOp(op.File)
+		case *v1.AgentCommand_LogQuery:
+			go a.jobLogPage(op.LogQuery)
 		case *v1.AgentCommand_SyncProject_:
 			go a.syncProject(op.SyncProject)
 		case *v1.AgentCommand_SelfUpdate_:

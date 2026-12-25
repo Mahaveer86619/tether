@@ -189,6 +189,9 @@ func (h *Hub) sendJob(j *v1.Job, action string) *opError {
 			return err
 		}
 		c.Spec, c.SecretEnv = j.Spec, secret
+		if len(secret) > 0 {
+			h.jobSecretVals[j.Id] = secret
+		}
 	}
 	conn.Send(command(&v1.AgentCommand{Op: &v1.AgentCommand_Job{Job: c}}))
 	return nil
@@ -321,6 +324,7 @@ func (h *Hub) forgetJob(id string) *opError {
 	delete(h.jobLogs, id)
 	delete(h.jobSeen, id)
 	delete(h.jobSeenAt, id)
+	delete(h.jobSecretVals, id)
 	if err := h.store.DeleteJob(id); err != nil {
 		h.log.Error("delete job", "job", id, "err", err)
 	}
@@ -394,7 +398,7 @@ func (h *Hub) noteJobLog(node string, l *v1.JobLog) {
 	if l.Replace {
 		lines = nil
 	}
-	lines = append(lines, l.Lines...)
+	lines = append(lines, redactLines(l.Lines, h.jobSecretVals[l.Job])...)
 	if over := len(lines) - jobLogLines; over > 0 {
 		lines = slices.Clone(lines[over:])
 	}
@@ -504,8 +508,44 @@ func (h *Hub) jobScheduleLoop(ctx context.Context) {
 		case now := <-t.C:
 			h.mu.Lock()
 			h.scheduleJobs(now)
+			h.reapJobs(now)
 			h.mu.Unlock()
 		}
+	}
+}
+
+const (
+	// A job that ran briefly and ended well is a one-off read, not work
+	// worth keeping; it is forgotten this long after it ended.
+	jobReapAfter = 15 * time.Minute
+	jobReapRan   = time.Minute
+	// However long they took, only this many finished jobs are kept.
+	jobKeepFinished = 200
+)
+
+// reapJobs clears the job list of one-off runs, so job_status stays
+// readable over a long session. A job that failed, was stopped or ran for
+// real is kept until the user or delete_job drops it. Caller holds h.mu.
+func (h *Hub) reapJobs(now time.Time) {
+	var finished []*v1.Job
+	for _, j := range h.jobs {
+		if jobLive(j.State) || j.State == v1.JobState_JOB_STATE_QUEUED || j.EndedMs == 0 {
+			continue
+		}
+		finished = append(finished, j)
+		ran := j.EndedMs - j.StartedMs
+		short := j.StartedMs > 0 && ran >= 0 && ran < jobReapRan.Milliseconds()
+		wentWell := j.State == v1.JobState_JOB_STATE_EXITED && j.ExitCode == 0
+		if short && wentWell && now.Sub(time.UnixMilli(j.EndedMs)) > jobReapAfter {
+			_ = h.forgetJob(j.Id)
+		}
+	}
+	if len(finished) <= jobKeepFinished {
+		return
+	}
+	sort.Slice(finished, func(i, k int) bool { return finished[i].EndedMs < finished[k].EndedMs })
+	for _, j := range finished[:len(finished)-jobKeepFinished] {
+		_ = h.forgetJob(j.Id)
 	}
 }
 

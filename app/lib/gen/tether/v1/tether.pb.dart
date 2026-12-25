@@ -62,6 +62,9 @@ enum Frame_Body {
   syncResult,
   jobReport,
   jobLog,
+  execResult,
+  fileResult,
+  jobLogPage,
   notSet
 }
 
@@ -111,6 +114,9 @@ class Frame extends $pb.GeneratedMessage {
     SyncResult? syncResult,
     JobReport? jobReport,
     JobLog? jobLog,
+    ExecResult? execResult,
+    FileResult? fileResult,
+    JobLogPage? jobLogPage,
   }) {
     final result = Frame._();
     if (v != null) result.v = v;
@@ -156,6 +162,9 @@ class Frame extends $pb.GeneratedMessage {
     if (syncResult != null) result.syncResult = syncResult;
     if (jobReport != null) result.jobReport = jobReport;
     if (jobLog != null) result.jobLog = jobLog;
+    if (execResult != null) result.execResult = execResult;
+    if (fileResult != null) result.fileResult = fileResult;
+    if (jobLogPage != null) result.jobLogPage = jobLogPage;
     return result;
   }
 
@@ -208,6 +217,9 @@ class Frame extends $pb.GeneratedMessage {
     61: Frame_Body.syncResult,
     62: Frame_Body.jobReport,
     63: Frame_Body.jobLog,
+    64: Frame_Body.execResult,
+    65: Frame_Body.fileResult,
+    66: Frame_Body.jobLogPage,
     0: Frame_Body.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
@@ -253,7 +265,10 @@ class Frame extends $pb.GeneratedMessage {
       60,
       61,
       62,
-      63
+      63,
+      64,
+      65,
+      66
     ])
     ..aI(1, _omitFieldNames ? '' : 'v', fieldType: $pb.PbFieldType.OU3)
     ..aOS(2, _omitFieldNames ? '' : 'id')
@@ -338,6 +353,12 @@ class Frame extends $pb.GeneratedMessage {
         subBuilder: JobReport.$_createMessage)
     ..aOM<JobLog>(63, _omitFieldNames ? '' : 'jobLog',
         subBuilder: JobLog.$_createMessage)
+    ..aOM<ExecResult>(64, _omitFieldNames ? '' : 'execResult',
+        subBuilder: ExecResult.$_createMessage)
+    ..aOM<FileResult>(65, _omitFieldNames ? '' : 'fileResult',
+        subBuilder: FileResult.$_createMessage)
+    ..aOM<JobLogPage>(66, _omitFieldNames ? '' : 'jobLogPage',
+        subBuilder: JobLogPage.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -399,6 +420,9 @@ class Frame extends $pb.GeneratedMessage {
   @$pb.TagNumber(61)
   @$pb.TagNumber(62)
   @$pb.TagNumber(63)
+  @$pb.TagNumber(64)
+  @$pb.TagNumber(65)
+  @$pb.TagNumber(66)
   Frame_Body whichBody() => _Frame_BodyByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(11)
@@ -439,6 +463,9 @@ class Frame extends $pb.GeneratedMessage {
   @$pb.TagNumber(61)
   @$pb.TagNumber(62)
   @$pb.TagNumber(63)
+  @$pb.TagNumber(64)
+  @$pb.TagNumber(65)
+  @$pb.TagNumber(66)
   void clearBody() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -931,6 +958,42 @@ class Frame extends $pb.GeneratedMessage {
   void clearJobLog() => $_clearField(63);
   @$pb.TagNumber(63)
   JobLog ensureJobLog() => $_ensure(42);
+
+  /// How an Exec went (agent -> hub).
+  @$pb.TagNumber(64)
+  ExecResult get execResult => $_getN(43);
+  @$pb.TagNumber(64)
+  set execResult(ExecResult value) => $_setField(64, value);
+  @$pb.TagNumber(64)
+  $core.bool hasExecResult() => $_has(43);
+  @$pb.TagNumber(64)
+  void clearExecResult() => $_clearField(64);
+  @$pb.TagNumber(64)
+  ExecResult ensureExecResult() => $_ensure(43);
+
+  /// How a FileOp went (agent -> hub).
+  @$pb.TagNumber(65)
+  FileResult get fileResult => $_getN(44);
+  @$pb.TagNumber(65)
+  set fileResult(FileResult value) => $_setField(65, value);
+  @$pb.TagNumber(65)
+  $core.bool hasFileResult() => $_has(44);
+  @$pb.TagNumber(65)
+  void clearFileResult() => $_clearField(65);
+  @$pb.TagNumber(65)
+  FileResult ensureFileResult() => $_ensure(44);
+
+  /// A page of a job's log file (agent -> hub).
+  @$pb.TagNumber(66)
+  JobLogPage get jobLogPage => $_getN(45);
+  @$pb.TagNumber(66)
+  set jobLogPage(JobLogPage value) => $_setField(66, value);
+  @$pb.TagNumber(66)
+  $core.bool hasJobLogPage() => $_has(45);
+  @$pb.TagNumber(66)
+  void clearJobLogPage() => $_clearField(66);
+  @$pb.TagNumber(66)
+  JobLogPage ensureJobLogPage() => $_ensure(45);
 }
 
 class NodeStatus extends $pb.GeneratedMessage {
@@ -4944,6 +5007,533 @@ class RawEvents extends $pb.GeneratedMessage {
   void clearEndOffset() => $_clearField(4);
 }
 
+/// Exec runs one or more short commands in cwd and captures their output,
+/// without making a job. The agent kills a step that outlasts its timeout.
+class AgentCommand_Exec extends $pb.GeneratedMessage {
+  factory AgentCommand_Exec({
+    $core.String? id,
+    $core.String? cwd,
+    $core.Iterable<$core.String>? steps,
+    $core.bool? continueOnError,
+    $core.int? timeoutSeconds,
+    $core.String? stdin,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? env,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? secretEnv,
+    $fixnum.Int64? maxBytes,
+    $core.bool? pipefail,
+  }) {
+    final result = AgentCommand_Exec._();
+    if (id != null) result.id = id;
+    if (cwd != null) result.cwd = cwd;
+    if (steps != null) result.steps.addAll(steps);
+    if (continueOnError != null) result.continueOnError = continueOnError;
+    if (timeoutSeconds != null) result.timeoutSeconds = timeoutSeconds;
+    if (stdin != null) result.stdin = stdin;
+    if (env != null) result.env.addEntries(env);
+    if (secretEnv != null) result.secretEnv.addEntries(secretEnv);
+    if (maxBytes != null) result.maxBytes = maxBytes;
+    if (pipefail != null) result.pipefail = pipefail;
+    return result;
+  }
+
+  AgentCommand_Exec._();
+
+  factory AgentCommand_Exec.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_Exec()..mergeFromBuffer(data, registry);
+  factory AgentCommand_Exec.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_Exec()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AgentCommand.Exec',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: AgentCommand_Exec.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'cwd')
+    ..pPS(3, _omitFieldNames ? '' : 'steps')
+    ..aOB(4, _omitFieldNames ? '' : 'continueOnError')
+    ..aI(5, _omitFieldNames ? '' : 'timeoutSeconds')
+    ..aOS(6, _omitFieldNames ? '' : 'stdin')
+    ..m<$core.String, $core.String>(7, _omitFieldNames ? '' : 'env',
+        entryClassName: 'AgentCommand.Exec.EnvEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('tether.v1'))
+    ..m<$core.String, $core.String>(8, _omitFieldNames ? '' : 'secretEnv',
+        entryClassName: 'AgentCommand.Exec.SecretEnvEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('tether.v1'))
+    ..aInt64(9, _omitFieldNames ? '' : 'maxBytes')
+    ..aOB(10, _omitFieldNames ? '' : 'pipefail')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_Exec clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_Exec copyWith(void Function(AgentCommand_Exec) updates) =>
+      super.copyWith((message) => updates(message as AgentCommand_Exec))
+          as AgentCommand_Exec;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AgentCommand_Exec() / AgentCommand_Exec.new instead')
+  static AgentCommand_Exec create() => AgentCommand_Exec._();
+  static $pb.GeneratedMessage $_createMessage() => AgentCommand_Exec._();
+  @$core.override
+  AgentCommand_Exec createEmptyInstance() => AgentCommand_Exec._();
+  @$core.pragma('dart2js:noInline')
+  static AgentCommand_Exec getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<AgentCommand_Exec>(
+          AgentCommand_Exec.$_createMessage);
+  static AgentCommand_Exec? _defaultInstance;
+
+  /// Echoed in the ExecResult.
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get cwd => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set cwd($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCwd() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCwd() => $_clearField(2);
+
+  /// Run in order, each in its own shell. One command is one step.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get steps => $_getList(2);
+
+  /// Keep going after a step fails; by default the rest are skipped.
+  @$pb.TagNumber(4)
+  $core.bool get continueOnError => $_getBF(3);
+  @$pb.TagNumber(4)
+  set continueOnError($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasContinueOnError() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearContinueOnError() => $_clearField(4);
+
+  /// Whole-run limit; the agent kills what is still running when it passes.
+  @$pb.TagNumber(5)
+  $core.int get timeoutSeconds => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set timeoutSeconds($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTimeoutSeconds() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTimeoutSeconds() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get stdin => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set stdin($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasStdin() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearStdin() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $pb.PbMap<$core.String, $core.String> get env => $_getMap(6);
+
+  /// Values for the hub-resolved secret references; never written to disk
+  /// and redacted from the result by the hub.
+  @$pb.TagNumber(8)
+  $pb.PbMap<$core.String, $core.String> get secretEnv => $_getMap(7);
+
+  /// Per-stream byte cap; what is over it is dropped and flagged.
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get maxBytes => $_getI64(8);
+  @$pb.TagNumber(9)
+  set maxBytes($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMaxBytes() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMaxBytes() => $_clearField(9);
+
+  /// Fail a pipeline whose earlier stage failed (bash -o pipefail where a
+  /// POSIX shell has it). Default on.
+  @$pb.TagNumber(10)
+  $core.bool get pipefail => $_getBF(9);
+  @$pb.TagNumber(10)
+  set pipefail($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasPipefail() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearPipefail() => $_clearField(10);
+}
+
+/// FileOp reads, writes or edits one file on the node.
+class AgentCommand_FileOp extends $pb.GeneratedMessage {
+  factory AgentCommand_FileOp({
+    $core.String? id,
+    $core.String? op,
+    $core.String? path,
+    $core.String? content,
+    $core.String? oldString,
+    $core.String? newString,
+    $core.int? offset,
+    $core.int? limit,
+    $core.int? mode,
+    $fixnum.Int64? maxBytes,
+    $core.bool? replaceAll,
+    $core.bool? append,
+  }) {
+    final result = AgentCommand_FileOp._();
+    if (id != null) result.id = id;
+    if (op != null) result.op = op;
+    if (path != null) result.path = path;
+    if (content != null) result.content = content;
+    if (oldString != null) result.oldString = oldString;
+    if (newString != null) result.newString = newString;
+    if (offset != null) result.offset = offset;
+    if (limit != null) result.limit = limit;
+    if (mode != null) result.mode = mode;
+    if (maxBytes != null) result.maxBytes = maxBytes;
+    if (replaceAll != null) result.replaceAll = replaceAll;
+    if (append != null) result.append = append;
+    return result;
+  }
+
+  AgentCommand_FileOp._();
+
+  factory AgentCommand_FileOp.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_FileOp()..mergeFromBuffer(data, registry);
+  factory AgentCommand_FileOp.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_FileOp()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AgentCommand.FileOp',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: AgentCommand_FileOp.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'op')
+    ..aOS(3, _omitFieldNames ? '' : 'path')
+    ..aOS(4, _omitFieldNames ? '' : 'content')
+    ..aOS(5, _omitFieldNames ? '' : 'oldString')
+    ..aOS(6, _omitFieldNames ? '' : 'newString')
+    ..aI(7, _omitFieldNames ? '' : 'offset')
+    ..aI(8, _omitFieldNames ? '' : 'limit')
+    ..aI(9, _omitFieldNames ? '' : 'mode', fieldType: $pb.PbFieldType.OU3)
+    ..aInt64(10, _omitFieldNames ? '' : 'maxBytes')
+    ..aOB(11, _omitFieldNames ? '' : 'replaceAll')
+    ..aOB(12, _omitFieldNames ? '' : 'append')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_FileOp clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_FileOp copyWith(void Function(AgentCommand_FileOp) updates) =>
+      super.copyWith((message) => updates(message as AgentCommand_FileOp))
+          as AgentCommand_FileOp;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use AgentCommand_FileOp() / AgentCommand_FileOp.new instead')
+  static AgentCommand_FileOp create() => AgentCommand_FileOp._();
+  static $pb.GeneratedMessage $_createMessage() => AgentCommand_FileOp._();
+  @$core.override
+  AgentCommand_FileOp createEmptyInstance() => AgentCommand_FileOp._();
+  @$core.pragma('dart2js:noInline')
+  static AgentCommand_FileOp getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AgentCommand_FileOp>(
+          AgentCommand_FileOp.$_createMessage);
+  static AgentCommand_FileOp? _defaultInstance;
+
+  /// Echoed in the FileResult.
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  /// read, write or edit.
+  @$pb.TagNumber(2)
+  $core.String get op => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set op($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasOp() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearOp() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get path => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set path($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPath() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPath() => $_clearField(3);
+
+  /// write: the whole new content.
+  @$pb.TagNumber(4)
+  $core.String get content => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set content($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasContent() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearContent() => $_clearField(4);
+
+  /// edit: the text to find, and what replaces it.
+  @$pb.TagNumber(5)
+  $core.String get oldString => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set oldString($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasOldString() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearOldString() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get newString => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set newString($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasNewString() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearNewString() => $_clearField(6);
+
+  /// read: the first line (1-based) and how many lines.
+  @$pb.TagNumber(7)
+  $core.int get offset => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set offset($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasOffset() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearOffset() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get limit => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set limit($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasLimit() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearLimit() => $_clearField(8);
+
+  /// write: the file's mode, 0 for 0644.
+  @$pb.TagNumber(9)
+  $core.int get mode => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set mode($core.int value) => $_setUnsignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMode() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMode() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get maxBytes => $_getI64(9);
+  @$pb.TagNumber(10)
+  set maxBytes($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasMaxBytes() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearMaxBytes() => $_clearField(10);
+
+  /// edit: replace every occurrence instead of refusing an ambiguous match.
+  @$pb.TagNumber(11)
+  $core.bool get replaceAll => $_getBF(10);
+  @$pb.TagNumber(11)
+  set replaceAll($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasReplaceAll() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearReplaceAll() => $_clearField(11);
+
+  /// write: append instead of replacing the file.
+  @$pb.TagNumber(12)
+  $core.bool get append => $_getBF(11);
+  @$pb.TagNumber(12)
+  set append($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasAppend() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearAppend() => $_clearField(12);
+}
+
+/// JobLogQuery pages or filters a job's whole log file on the node, which
+/// keeps far more than the tail the hub holds.
+class AgentCommand_JobLogQuery extends $pb.GeneratedMessage {
+  factory AgentCommand_JobLogQuery({
+    $core.String? id,
+    $core.String? job,
+    $core.int? head,
+    $core.int? tail,
+    $core.int? offset,
+    $core.int? limit,
+    $core.String? match,
+    $fixnum.Int64? sinceOffset,
+    $fixnum.Int64? maxBytes,
+  }) {
+    final result = AgentCommand_JobLogQuery._();
+    if (id != null) result.id = id;
+    if (job != null) result.job = job;
+    if (head != null) result.head = head;
+    if (tail != null) result.tail = tail;
+    if (offset != null) result.offset = offset;
+    if (limit != null) result.limit = limit;
+    if (match != null) result.match = match;
+    if (sinceOffset != null) result.sinceOffset = sinceOffset;
+    if (maxBytes != null) result.maxBytes = maxBytes;
+    return result;
+  }
+
+  AgentCommand_JobLogQuery._();
+
+  factory AgentCommand_JobLogQuery.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_JobLogQuery()..mergeFromBuffer(data, registry);
+  factory AgentCommand_JobLogQuery.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AgentCommand_JobLogQuery()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AgentCommand.JobLogQuery',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: AgentCommand_JobLogQuery.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'job')
+    ..aI(3, _omitFieldNames ? '' : 'head')
+    ..aI(4, _omitFieldNames ? '' : 'tail')
+    ..aI(5, _omitFieldNames ? '' : 'offset')
+    ..aI(6, _omitFieldNames ? '' : 'limit')
+    ..aOS(7, _omitFieldNames ? '' : 'match')
+    ..aInt64(8, _omitFieldNames ? '' : 'sinceOffset')
+    ..aInt64(9, _omitFieldNames ? '' : 'maxBytes')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_JobLogQuery clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AgentCommand_JobLogQuery copyWith(
+          void Function(AgentCommand_JobLogQuery) updates) =>
+      super.copyWith((message) => updates(message as AgentCommand_JobLogQuery))
+          as AgentCommand_JobLogQuery;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use AgentCommand_JobLogQuery() / AgentCommand_JobLogQuery.new instead')
+  static AgentCommand_JobLogQuery create() => AgentCommand_JobLogQuery._();
+  static $pb.GeneratedMessage $_createMessage() => AgentCommand_JobLogQuery._();
+  @$core.override
+  AgentCommand_JobLogQuery createEmptyInstance() =>
+      AgentCommand_JobLogQuery._();
+  @$core.pragma('dart2js:noInline')
+  static AgentCommand_JobLogQuery getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AgentCommand_JobLogQuery>(
+          AgentCommand_JobLogQuery.$_createMessage);
+  static AgentCommand_JobLogQuery? _defaultInstance;
+
+  /// Echoed in the JobLogPage.
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get job => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set job($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasJob() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearJob() => $_clearField(2);
+
+  /// The first lines (head) or the last ones (tail); offset+limit pages
+  /// from the start; since_offset continues from a byte offset.
+  @$pb.TagNumber(3)
+  $core.int get head => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set head($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHead() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHead() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get tail => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set tail($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTail() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTail() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get offset => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set offset($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasOffset() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearOffset() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get limit => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set limit($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasLimit() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearLimit() => $_clearField(6);
+
+  /// Only lines matching this regular expression.
+  @$pb.TagNumber(7)
+  $core.String get match => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set match($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasMatch() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearMatch() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get sinceOffset => $_getI64(7);
+  @$pb.TagNumber(8)
+  set sinceOffset($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasSinceOffset() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearSinceOffset() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get maxBytes => $_getI64(8);
+  @$pb.TagNumber(9)
+  set maxBytes($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMaxBytes() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMaxBytes() => $_clearField(9);
+}
+
 class AgentCommand_JobCommand extends $pb.GeneratedMessage {
   factory AgentCommand_JobCommand({
     $core.String? id,
@@ -6576,6 +7166,9 @@ enum AgentCommand_Op {
   historyAck,
   syncProject,
   job,
+  exec,
+  file,
+  logQuery,
   notSet
 }
 
@@ -6601,6 +7194,9 @@ class AgentCommand extends $pb.GeneratedMessage {
     AgentCommand_HistoryAck? historyAck,
     AgentCommand_SyncProject? syncProject,
     AgentCommand_JobCommand? job,
+    AgentCommand_Exec? exec,
+    AgentCommand_FileOp? file,
+    AgentCommand_JobLogQuery? logQuery,
   }) {
     final result = AgentCommand._();
     if (start != null) result.start = start;
@@ -6623,6 +7219,9 @@ class AgentCommand extends $pb.GeneratedMessage {
     if (historyAck != null) result.historyAck = historyAck;
     if (syncProject != null) result.syncProject = syncProject;
     if (job != null) result.job = job;
+    if (exec != null) result.exec = exec;
+    if (file != null) result.file = file;
+    if (logQuery != null) result.logQuery = logQuery;
     return result;
   }
 
@@ -6656,14 +7255,40 @@ class AgentCommand extends $pb.GeneratedMessage {
     18: AgentCommand_Op.historyAck,
     19: AgentCommand_Op.syncProject,
     20: AgentCommand_Op.job,
+    21: AgentCommand_Op.exec,
+    22: AgentCommand_Op.file,
+    23: AgentCommand_Op.logQuery,
     0: AgentCommand_Op.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'AgentCommand',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
       createEmptyInstance: AgentCommand.$_createMessage)
-    ..oo(0,
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+    ..oo(0, [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ])
     ..aOM<AgentCommand_StartRun>(1, _omitFieldNames ? '' : 'start',
         subBuilder: AgentCommand_StartRun.$_createMessage)
     ..aOM<AgentCommand_SendInput>(2, _omitFieldNames ? '' : 'send',
@@ -6705,6 +7330,12 @@ class AgentCommand extends $pb.GeneratedMessage {
         subBuilder: AgentCommand_SyncProject.$_createMessage)
     ..aOM<AgentCommand_JobCommand>(20, _omitFieldNames ? '' : 'job',
         subBuilder: AgentCommand_JobCommand.$_createMessage)
+    ..aOM<AgentCommand_Exec>(21, _omitFieldNames ? '' : 'exec',
+        subBuilder: AgentCommand_Exec.$_createMessage)
+    ..aOM<AgentCommand_FileOp>(22, _omitFieldNames ? '' : 'file',
+        subBuilder: AgentCommand_FileOp.$_createMessage)
+    ..aOM<AgentCommand_JobLogQuery>(23, _omitFieldNames ? '' : 'logQuery',
+        subBuilder: AgentCommand_JobLogQuery.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6749,6 +7380,9 @@ class AgentCommand extends $pb.GeneratedMessage {
   @$pb.TagNumber(18)
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
+  @$pb.TagNumber(21)
+  @$pb.TagNumber(22)
+  @$pb.TagNumber(23)
   AgentCommand_Op whichOp() => _AgentCommand_OpByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
@@ -6770,6 +7404,9 @@ class AgentCommand extends $pb.GeneratedMessage {
   @$pb.TagNumber(18)
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
+  @$pb.TagNumber(21)
+  @$pb.TagNumber(22)
+  @$pb.TagNumber(23)
   void clearOp() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -7009,6 +7646,42 @@ class AgentCommand extends $pb.GeneratedMessage {
   void clearJob() => $_clearField(20);
   @$pb.TagNumber(20)
   AgentCommand_JobCommand ensureJob() => $_ensure(19);
+
+  /// Run a short command and capture its output; answered with an ExecResult.
+  @$pb.TagNumber(21)
+  AgentCommand_Exec get exec => $_getN(20);
+  @$pb.TagNumber(21)
+  set exec(AgentCommand_Exec value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasExec() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearExec() => $_clearField(21);
+  @$pb.TagNumber(21)
+  AgentCommand_Exec ensureExec() => $_ensure(20);
+
+  /// Read, write or edit one file; answered with a FileResult.
+  @$pb.TagNumber(22)
+  AgentCommand_FileOp get file => $_getN(21);
+  @$pb.TagNumber(22)
+  set file(AgentCommand_FileOp value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasFile() => $_has(21);
+  @$pb.TagNumber(22)
+  void clearFile() => $_clearField(22);
+  @$pb.TagNumber(22)
+  AgentCommand_FileOp ensureFile() => $_ensure(21);
+
+  /// Page or filter a job's log file; answered with a JobLogPage.
+  @$pb.TagNumber(23)
+  AgentCommand_JobLogQuery get logQuery => $_getN(22);
+  @$pb.TagNumber(23)
+  set logQuery(AgentCommand_JobLogQuery value) => $_setField(23, value);
+  @$pb.TagNumber(23)
+  $core.bool hasLogQuery() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearLogQuery() => $_clearField(23);
+  @$pb.TagNumber(23)
+  AgentCommand_JobLogQuery ensureLogQuery() => $_ensure(22);
 }
 
 /// A folder on a node the hub keeps copies of. GET /api/v1/codebases.
@@ -11173,6 +11846,615 @@ class SyncResult extends $pb.GeneratedMessage {
   $core.bool hasChanged() => $_has(7);
   @$pb.TagNumber(8)
   void clearChanged() => $_clearField(8);
+}
+
+/// ExecResult is how an AgentCommand.Exec went. The top-level fields are the
+/// whole run: the last step's exit code, and every step's output joined.
+class ExecResult extends $pb.GeneratedMessage {
+  factory ExecResult({
+    $core.String? id,
+    $core.int? exitCode,
+    $core.String? stdout,
+    $core.String? stderr,
+    $core.bool? truncated,
+    $core.bool? timedOut,
+    $fixnum.Int64? durationMs,
+    $core.String? error,
+    $core.Iterable<ExecStep>? steps,
+  }) {
+    final result = ExecResult._();
+    if (id != null) result.id = id;
+    if (exitCode != null) result.exitCode = exitCode;
+    if (stdout != null) result.stdout = stdout;
+    if (stderr != null) result.stderr = stderr;
+    if (truncated != null) result.truncated = truncated;
+    if (timedOut != null) result.timedOut = timedOut;
+    if (durationMs != null) result.durationMs = durationMs;
+    if (error != null) result.error = error;
+    if (steps != null) result.steps.addAll(steps);
+    return result;
+  }
+
+  ExecResult._();
+
+  factory ExecResult.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExecResult()..mergeFromBuffer(data, registry);
+  factory ExecResult.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExecResult()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExecResult',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: ExecResult.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aI(2, _omitFieldNames ? '' : 'exitCode')
+    ..aOS(3, _omitFieldNames ? '' : 'stdout')
+    ..aOS(4, _omitFieldNames ? '' : 'stderr')
+    ..aOB(5, _omitFieldNames ? '' : 'truncated')
+    ..aOB(6, _omitFieldNames ? '' : 'timedOut')
+    ..aInt64(7, _omitFieldNames ? '' : 'durationMs')
+    ..aOS(8, _omitFieldNames ? '' : 'error')
+    ..pPM<ExecStep>(9, _omitFieldNames ? '' : 'steps',
+        subBuilder: ExecStep.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExecResult clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExecResult copyWith(void Function(ExecResult) updates) =>
+      super.copyWith((message) => updates(message as ExecResult)) as ExecResult;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ExecResult() / ExecResult.new instead')
+  static ExecResult create() => ExecResult._();
+  static $pb.GeneratedMessage $_createMessage() => ExecResult._();
+  @$core.override
+  ExecResult createEmptyInstance() => ExecResult._();
+  @$core.pragma('dart2js:noInline')
+  static ExecResult getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExecResult>(ExecResult.$_createMessage);
+  static ExecResult? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get exitCode => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set exitCode($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExitCode() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExitCode() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get stdout => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set stdout($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasStdout() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearStdout() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get stderr => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set stderr($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasStderr() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearStderr() => $_clearField(4);
+
+  /// Output passed max_bytes and what is over it was dropped.
+  @$pb.TagNumber(5)
+  $core.bool get truncated => $_getBF(4);
+  @$pb.TagNumber(5)
+  set truncated($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTruncated() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTruncated() => $_clearField(5);
+
+  /// The run passed its timeout and the agent killed it.
+  @$pb.TagNumber(6)
+  $core.bool get timedOut => $_getBF(5);
+  @$pb.TagNumber(6)
+  set timedOut($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTimedOut() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTimedOut() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get durationMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set durationMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasDurationMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearDurationMs() => $_clearField(7);
+
+  /// Set when nothing could be run at all (no such folder, no shell).
+  @$pb.TagNumber(8)
+  $core.String get error => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set error($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasError() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearError() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $pb.PbList<ExecStep> get steps => $_getList(8);
+}
+
+class ExecStep extends $pb.GeneratedMessage {
+  factory ExecStep({
+    $core.String? command,
+    $core.int? exitCode,
+    $core.String? stdout,
+    $core.String? stderr,
+    $core.bool? truncated,
+    $core.bool? timedOut,
+    $fixnum.Int64? durationMs,
+    $core.bool? skipped,
+    $core.String? error,
+  }) {
+    final result = ExecStep._();
+    if (command != null) result.command = command;
+    if (exitCode != null) result.exitCode = exitCode;
+    if (stdout != null) result.stdout = stdout;
+    if (stderr != null) result.stderr = stderr;
+    if (truncated != null) result.truncated = truncated;
+    if (timedOut != null) result.timedOut = timedOut;
+    if (durationMs != null) result.durationMs = durationMs;
+    if (skipped != null) result.skipped = skipped;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  ExecStep._();
+
+  factory ExecStep.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExecStep()..mergeFromBuffer(data, registry);
+  factory ExecStep.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExecStep()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExecStep',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: ExecStep.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'command')
+    ..aI(2, _omitFieldNames ? '' : 'exitCode')
+    ..aOS(3, _omitFieldNames ? '' : 'stdout')
+    ..aOS(4, _omitFieldNames ? '' : 'stderr')
+    ..aOB(5, _omitFieldNames ? '' : 'truncated')
+    ..aOB(6, _omitFieldNames ? '' : 'timedOut')
+    ..aInt64(7, _omitFieldNames ? '' : 'durationMs')
+    ..aOB(8, _omitFieldNames ? '' : 'skipped')
+    ..aOS(9, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExecStep clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExecStep copyWith(void Function(ExecStep) updates) =>
+      super.copyWith((message) => updates(message as ExecStep)) as ExecStep;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ExecStep() / ExecStep.new instead')
+  static ExecStep create() => ExecStep._();
+  static $pb.GeneratedMessage $_createMessage() => ExecStep._();
+  @$core.override
+  ExecStep createEmptyInstance() => ExecStep._();
+  @$core.pragma('dart2js:noInline')
+  static ExecStep getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExecStep>(ExecStep.$_createMessage);
+  static ExecStep? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get command => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set command($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCommand() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCommand() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get exitCode => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set exitCode($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExitCode() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExitCode() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get stdout => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set stdout($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasStdout() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearStdout() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get stderr => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set stderr($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasStderr() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearStderr() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get truncated => $_getBF(4);
+  @$pb.TagNumber(5)
+  set truncated($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTruncated() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTruncated() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get timedOut => $_getBF(5);
+  @$pb.TagNumber(6)
+  set timedOut($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTimedOut() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTimedOut() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get durationMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set durationMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasDurationMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearDurationMs() => $_clearField(7);
+
+  /// Not run: an earlier step failed.
+  @$pb.TagNumber(8)
+  $core.bool get skipped => $_getBF(7);
+  @$pb.TagNumber(8)
+  set skipped($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasSkipped() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearSkipped() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get error => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set error($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasError() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearError() => $_clearField(9);
+}
+
+/// FileResult is how an AgentCommand.FileOp went.
+class FileResult extends $pb.GeneratedMessage {
+  factory FileResult({
+    $core.String? id,
+    $core.bool? ok,
+    $core.String? error,
+    $core.String? content,
+    $core.bool? truncated,
+    $fixnum.Int64? size,
+    $core.int? lines,
+    $core.int? firstLine,
+    $core.int? replacements,
+    $core.String? path,
+  }) {
+    final result = FileResult._();
+    if (id != null) result.id = id;
+    if (ok != null) result.ok = ok;
+    if (error != null) result.error = error;
+    if (content != null) result.content = content;
+    if (truncated != null) result.truncated = truncated;
+    if (size != null) result.size = size;
+    if (lines != null) result.lines = lines;
+    if (firstLine != null) result.firstLine = firstLine;
+    if (replacements != null) result.replacements = replacements;
+    if (path != null) result.path = path;
+    return result;
+  }
+
+  FileResult._();
+
+  factory FileResult.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FileResult()..mergeFromBuffer(data, registry);
+  factory FileResult.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FileResult()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FileResult',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: FileResult.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOB(2, _omitFieldNames ? '' : 'ok')
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..aOS(4, _omitFieldNames ? '' : 'content')
+    ..aOB(5, _omitFieldNames ? '' : 'truncated')
+    ..aInt64(6, _omitFieldNames ? '' : 'size')
+    ..aI(7, _omitFieldNames ? '' : 'lines')
+    ..aI(8, _omitFieldNames ? '' : 'firstLine')
+    ..aI(9, _omitFieldNames ? '' : 'replacements')
+    ..aOS(10, _omitFieldNames ? '' : 'path')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FileResult clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FileResult copyWith(void Function(FileResult) updates) =>
+      super.copyWith((message) => updates(message as FileResult)) as FileResult;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use FileResult() / FileResult.new instead')
+  static FileResult create() => FileResult._();
+  static $pb.GeneratedMessage $_createMessage() => FileResult._();
+  @$core.override
+  FileResult createEmptyInstance() => FileResult._();
+  @$core.pragma('dart2js:noInline')
+  static FileResult getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FileResult>(FileResult.$_createMessage);
+  static FileResult? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get ok => $_getBF(1);
+  @$pb.TagNumber(2)
+  set ok($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasOk() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearOk() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+
+  /// read: the lines asked for, joined by \n.
+  @$pb.TagNumber(4)
+  $core.String get content => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set content($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasContent() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearContent() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get truncated => $_getBF(4);
+  @$pb.TagNumber(5)
+  set truncated($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTruncated() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTruncated() => $_clearField(5);
+
+  /// The file's size and line count after the operation.
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get size => $_getI64(5);
+  @$pb.TagNumber(6)
+  set size($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSize() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSize() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.int get lines => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set lines($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasLines() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearLines() => $_clearField(7);
+
+  /// read: the 1-based line content starts at.
+  @$pb.TagNumber(8)
+  $core.int get firstLine => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set firstLine($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasFirstLine() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearFirstLine() => $_clearField(8);
+
+  /// edit: how many occurrences were replaced.
+  @$pb.TagNumber(9)
+  $core.int get replacements => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set replacements($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasReplacements() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearReplacements() => $_clearField(9);
+
+  /// The path the node used, after ~ and environment variables.
+  @$pb.TagNumber(10)
+  $core.String get path => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set path($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasPath() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearPath() => $_clearField(10);
+}
+
+/// JobLogPage answers an AgentCommand.JobLogQuery.
+class JobLogPage extends $pb.GeneratedMessage {
+  factory JobLogPage({
+    $core.String? id,
+    $core.Iterable<$core.String>? lines,
+    $core.int? firstLine,
+    $core.int? totalLines,
+    $fixnum.Int64? nextOffset,
+    $core.bool? truncated,
+    $core.String? error,
+    $core.int? matched,
+  }) {
+    final result = JobLogPage._();
+    if (id != null) result.id = id;
+    if (lines != null) result.lines.addAll(lines);
+    if (firstLine != null) result.firstLine = firstLine;
+    if (totalLines != null) result.totalLines = totalLines;
+    if (nextOffset != null) result.nextOffset = nextOffset;
+    if (truncated != null) result.truncated = truncated;
+    if (error != null) result.error = error;
+    if (matched != null) result.matched = matched;
+    return result;
+  }
+
+  JobLogPage._();
+
+  factory JobLogPage.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      JobLogPage()..mergeFromBuffer(data, registry);
+  factory JobLogPage.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      JobLogPage()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'JobLogPage',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'tether.v1'),
+      createEmptyInstance: JobLogPage.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..pPS(2, _omitFieldNames ? '' : 'lines')
+    ..aI(3, _omitFieldNames ? '' : 'firstLine')
+    ..aI(4, _omitFieldNames ? '' : 'totalLines')
+    ..aInt64(5, _omitFieldNames ? '' : 'nextOffset')
+    ..aOB(6, _omitFieldNames ? '' : 'truncated')
+    ..aOS(7, _omitFieldNames ? '' : 'error')
+    ..aI(8, _omitFieldNames ? '' : 'matched')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  JobLogPage clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  JobLogPage copyWith(void Function(JobLogPage) updates) =>
+      super.copyWith((message) => updates(message as JobLogPage)) as JobLogPage;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use JobLogPage() / JobLogPage.new instead')
+  static JobLogPage create() => JobLogPage._();
+  static $pb.GeneratedMessage $_createMessage() => JobLogPage._();
+  @$core.override
+  JobLogPage createEmptyInstance() => JobLogPage._();
+  @$core.pragma('dart2js:noInline')
+  static JobLogPage getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<JobLogPage>(JobLogPage.$_createMessage);
+  static JobLogPage? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get lines => $_getList(1);
+
+  /// The 1-based line lines[0] is, counting from the start of the file.
+  @$pb.TagNumber(3)
+  $core.int get firstLine => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set firstLine($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasFirstLine() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearFirstLine() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get totalLines => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set totalLines($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTotalLines() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTotalLines() => $_clearField(4);
+
+  /// The byte offset just past what was read, for the next since_offset.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get nextOffset => $_getI64(4);
+  @$pb.TagNumber(5)
+  set nextOffset($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasNextOffset() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearNextOffset() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get truncated => $_getBF(5);
+  @$pb.TagNumber(6)
+  set truncated($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTruncated() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTruncated() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get error => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set error($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasError() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearError() => $_clearField(7);
+
+  /// How many lines matched, when match was given.
+  @$pb.TagNumber(8)
+  $core.int get matched => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set matched($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasMatched() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearMatched() => $_clearField(8);
 }
 
 class ModeResult extends $pb.GeneratedMessage {

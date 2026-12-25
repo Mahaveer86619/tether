@@ -5,6 +5,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"sync"
 	"syscall"
@@ -22,6 +23,18 @@ type procGroup struct {
 
 func shellCommand(ctx context.Context, command string) *exec.Cmd {
 	return exec.CommandContext(ctx, "/bin/sh", "-c", command)
+}
+
+// pipefailCommand runs command in a shell where a pipeline fails when any
+// stage of it did. POSIX sh has no pipefail, so bash is used where the
+// device has it and the plain shell otherwise.
+func pipefailCommand(ctx context.Context, command string) *exec.Cmd {
+	for _, sh := range []string{"/bin/bash", "/usr/bin/bash", "/usr/local/bin/bash"} {
+		if st, err := os.Stat(sh); err == nil && !st.IsDir() {
+			return exec.CommandContext(ctx, sh, "-o", "pipefail", "-c", command)
+		}
+	}
+	return shellCommand(ctx, command)
 }
 
 func startGroup(cmd *exec.Cmd) (*procGroup, error) {
