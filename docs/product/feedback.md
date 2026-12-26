@@ -72,6 +72,14 @@ Every verdict is commented on the issue publicly, in the session's own words,
 for whoever opened it. `housekeep_issues` and `POST /api/v1/issues/housekeeping`
 run the pass now.
 
+### It must be able to read the code
+
+Set `-issue-repo-dir` to the repository's checkout on the hub's machine; the
+session runs there. It is told to `git fetch` and check the checkout is
+current before judging anything, and to give nothing a `fixed` verdict when
+the checkout is behind or absent — something fixed after it would be
+invisible, and a verdict on evidence that old is worse than no verdict.
+
 ### The limits are in code, not in the prompt
 
 The brief asks; these refuse.
@@ -100,6 +108,7 @@ is not, which is why it is the half that stays off by default.
 -feedback-review-day      which day (default Saturday)
 -feedback-repo            owner/repo to file issues in (default: off)
 -issue-housekeeping       triage that repo's open issues weekly (default true)
+-issue-repo-dir           where the repo is checked out on the hub's machine
 TETHER_FEEDBACK_TOKEN     the token to file and triage with
 ```
 

@@ -110,7 +110,14 @@ func (h *Hub) housekeep(why string) (housekeepingRun, *opError) {
 	defer h.mu.Unlock()
 	h.closedThisPass = 0
 	run := housekeepingRun{ID: newRuleID(), StartedMs: time.Now().UnixMilli(), Why: why, Open: len(issues)}
-	cs := &v1.CreateSession{Prompt: housekeepingBrief(g.repo, issues), Scratch: true, Name: "Housekeeping: the issue tracker"}
+	cs := &v1.CreateSession{Prompt: housekeepingBrief(g.repo, issues, h.cfg.IssueRepoDir), Name: "Housekeeping: the issue tracker"}
+	// Judging an issue means reading the code, so the session runs in the
+	// checkout when there is one. A scratch session has nothing to check.
+	if dir := h.cfg.IssueRepoDir; dir != "" {
+		cs.Node, cs.Cwd = h.hubNode(), dir
+	} else {
+		cs.Scratch = true
+	}
 	id, oerr := h.startSession(cs, "Housekeeping", startExtra{})
 	if oerr != nil {
 		return housekeepingRun{}, oerr
@@ -123,7 +130,7 @@ func (h *Hub) housekeep(why string) (housekeepingRun, *opError) {
 	return run, nil
 }
 
-func housekeepingBrief(repo string, issues []ghIssue) string {
+func housekeepingBrief(repo string, issues []ghIssue, repoDir string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "You are keeping %s's issue tracker honest. Below are its open issues. For each one, work out what is actually true and say so with resolve_issue.\n\n", repo)
 	b.WriteString("## The open issues\n\n")
@@ -143,7 +150,13 @@ func housekeepingBrief(repo string, issues []ghIssue) string {
 	}
 
 	b.WriteString("## How to decide\n\n")
-	b.WriteString("The repository is checked out on this machine, and you have `run`, `read_file` and the rest. **Look before you judge.** An issue is only `fixed` if you can point at the code or the test that fixes it; it is only `duplicate` if you name the issue it duplicates and that one is still open.\n\n")
+	if repoDir != "" {
+		fmt.Fprintf(&b, "The repository is checked out at `%s`, which is where you are, and you have `run`, `read_file` and the rest.\n\n", repoDir)
+		b.WriteString("**First, check the checkout is current**: `git fetch --quiet && git status -sb && git describe --tags --always`. If it is behind the released version, say so in your summary and give nothing a `fixed` verdict — something fixed after your checkout would be invisible to you, and you would wrongly leave it open or, worse, close something on stale evidence.\n\n")
+	} else {
+		b.WriteString("There is **no checkout** of the repository here, so you cannot read the code. Confirm what is clearly still described as open and use `needs_info` for anything you would have to read code to judge; give nothing a `fixed` verdict. Tell the user at the end to set `-issue-repo-dir` so the next pass can check properly.\n\n")
+	}
+	b.WriteString("**Look before you judge.** An issue is only `fixed` if you can point at the code or the test that fixes it; it is only `duplicate` if you name the issue it duplicates and that one is still open.\n\n")
 	b.WriteString("- `confirmed` — real, still true, worth doing. Say in one line what you checked. It stays open and gets the `confirmed` label.\n")
 	b.WriteString("- `duplicate` — the same thing as another open issue. Pass `duplicate_of`. It is closed as not planned.\n")
 	b.WriteString("- `fixed` — the code already does what it asks. Quote the file and line, or the test. It is closed as completed.\n")

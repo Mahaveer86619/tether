@@ -79,6 +79,11 @@ type Config struct {
 	// close what is a duplicate, fixed or not an issue. Needs FeedbackRepo
 	// and FeedbackToken; see docs/product/feedback.md for what it may do.
 	IssueHousekeeping bool
+	// Where the repository is checked out on the hub's machine. The triage
+	// session runs there, so it can read the code it is judging; without it
+	// the session starts in a scratch folder and has nothing to check
+	// against.
+	IssueRepoDir string
 }
 
 type client struct {
