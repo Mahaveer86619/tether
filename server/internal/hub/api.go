@@ -157,6 +157,7 @@ func (h *Hub) routes(mux *http.ServeMux) {
 	h.rulesRoutes(mux)
 	h.projectRoutes(mux)
 	h.insightRoutes(mux)
+	h.feedbackRoutes(mux)
 	h.screenRoutes(mux)
 	h.modeRoutes(mux)
 	mux.HandleFunc("GET /api/v1/clients", h.api(func(r *http.Request) (proto.Message, *opError) { return h.clientList(), nil }))

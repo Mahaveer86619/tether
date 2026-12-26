@@ -373,6 +373,7 @@ func init() {
 		},
 	}
 	mcpTools = append(mcpTools, runTools...)
+	mcpTools = append(mcpTools, feedbackTools...)
 	mcpTools = append(mcpTools, jobTools...)
 }
 
@@ -614,7 +615,8 @@ func (h *Hub) mcpStartSession(caller identity, args map[string]any) (string, err
 		h.link(chat, id, linkStarted)
 		h.putChat(chat)
 	}
-	return "Started session " + id + " on " + h.sessions[id].Node + ".", nil
+	return jsonText(map[string]any{"session": id, "node": h.sessions[id].Node,
+		"note": "Follow it with wait_for_session, read_session and send_message, passing session."})
 }
 
 func (h *Hub) mcpCreateChat(caller identity, args map[string]any) (string, error) {
@@ -635,7 +637,8 @@ func (h *Hub) mcpCreateChat(caller identity, args map[string]any) (string, error
 	if err != nil {
 		return "", opErr(err)
 	}
-	return "Created chat " + c.Id + " with lead session " + c.ActiveSession + " on " + c.Target.Node + ". Clients reattach to this chat; they do not start a new lead.", nil
+	return jsonText(map[string]any{"chat": c.Id, "session": c.ActiveSession, "node": c.Target.Node,
+		"note": "Clients reattach to this chat; they do not start a new lead."})
 }
 
 func (h *Hub) mcpListChats(caller identity, args map[string]any) (string, error) {

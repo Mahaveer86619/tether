@@ -79,7 +79,7 @@ func (f *fakeHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func toolText(name string) string {
 	switch name {
 	case "create_chat":
-		return "Created chat chat-1 with lead session sess-1 on box."
+		return `{"chat":"chat-1","session":"sess-1","node":"box"}`
 	case "delegate_task":
 		return `{"task":"task-2","session":"sess-2","profile":"opencode-worker","model":"opencode/big-pickle","node":"box"}`
 	case "pick_model":
