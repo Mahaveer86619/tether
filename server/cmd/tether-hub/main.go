@@ -47,6 +47,7 @@ func main() {
 	feedbackReview := flag.Bool("feedback-review", true, "once a week, read the feedback agents gave about Tether and write an Insights report to approve")
 	feedbackDay := flag.String("feedback-review-day", "Saturday", "which day the weekly feedback review runs")
 	feedbackRepo := flag.String("feedback-repo", "", "file each piece of feedback as an issue in this owner/repo; off unless set, and needs TETHER_FEEDBACK_TOKEN")
+	issueRepoDir := flag.String("issue-repo-dir", "", "where the repository is checked out on this machine; the issue triage runs there so it can read the code it judges")
 	housekeeping := flag.Bool("issue-housekeeping", true, "once a week, triage -feedback-repo's open issues: confirm the genuine ones, close duplicates and what is already fixed")
 	flag.Parse()
 
@@ -99,7 +100,7 @@ func main() {
 		HistoryRedact: *redact, HistoryKeepDays: *keepDays, HistoryMaxMB: *maxMB, NotifyBodiesOnTunnel: *notifyBodies, BrainURL: *brainURL,
 		FeedbackReview: *feedbackReview, FeedbackReviewDay: *feedbackDay,
 		FeedbackRepo: *feedbackRepo, FeedbackToken: os.Getenv("TETHER_FEEDBACK_TOKEN"),
-		IssueHousekeeping: *housekeeping}, st)
+		IssueHousekeeping: *housekeeping, IssueRepoDir: *issueRepoDir}, st)
 	if err != nil {
 		log.Error("start hub", "err", err)
 		os.Exit(1)

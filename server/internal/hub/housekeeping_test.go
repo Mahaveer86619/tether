@@ -235,9 +235,21 @@ func TestHousekeepingNeedsARepositoryAndSaysSo(t *testing.T) {
 }
 
 func TestTheHousekeepingBriefTellsItToCheckBeforeClosing(t *testing.T) {
-	brief := housekeepingBrief("o/r", []ghIssue{{Number: 9, Title: "a report", Body: "it broke", CreatedAt: "2026-12-01T00:00:00Z"}})
+	issues := []ghIssue{{Number: 9, Title: "a report", Body: "it broke", CreatedAt: "2026-12-01T00:00:00Z"}}
+	brief := housekeepingBrief("o/r", issues, "/src/app")
 	for _, want := range []string{"#9 a report", "Look before you judge", "duplicate_of", keepLabel,
-		"wrongly closed is lost", "Do not open new issues"} {
+		"wrongly closed is lost", "Do not open new issues", "/src/app", "check the checkout is current"} {
+		if !strings.Contains(brief, want) {
+			t.Errorf("the brief does not hold %q", want)
+		}
+	}
+}
+
+// A pass with nothing to read must not pretend it checked. This is what the
+// first real pass did: it judged 1.2.0's issues against a 0.17.0 checkout.
+func TestWithNoCheckoutTheBriefForbidsAFixedVerdict(t *testing.T) {
+	brief := housekeepingBrief("o/r", []ghIssue{{Number: 9, Title: "x", CreatedAt: "2026-12-01T00:00:00Z"}}, "")
+	for _, want := range []string{"no checkout", "nothing a `fixed` verdict", "-issue-repo-dir"} {
 		if !strings.Contains(brief, want) {
 			t.Errorf("the brief does not hold %q", want)
 		}

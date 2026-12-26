@@ -332,9 +332,13 @@ func (h *Hub) mcpWriteFile(caller identity, args map[string]any) (string, error)
 }
 
 func (h *Hub) mcpEditFile(caller identity, args map[string]any) (string, error) {
+	// Both sides go across untouched: str() trims, and a trimmed old_string
+	// matches inside the line's own indentation, so the replacement lands
+	// after it and the indent is doubled.
+	oldString, _ := args["old_string"].(string)
 	newString, _ := args["new_string"].(string)
 	res, err := h.fileOnNode(caller, args, &v1.AgentCommand_FileOp{
-		Op: "edit", OldString: str(args, "old_string"), NewString: newString, ReplaceAll: args["replace_all"] == true,
+		Op: "edit", OldString: oldString, NewString: newString, ReplaceAll: args["replace_all"] == true,
 	})
 	if err != nil {
 		return "", err

@@ -278,6 +278,37 @@ func TestReadingARemoteFileIsOneCallAndSaysWhenThereIsMore(t *testing.T) {
 	}
 }
 
+// An indented old_string used to be trimmed on the way out, so it matched
+// inside the line's own indentation and the replacement landed after it:
+// `    a = 1` became `        a = 11`.
+func TestAnEditKeepsTheWhitespaceOnBothSidesOfIt(t *testing.T) {
+	h, srv := newTestHubWith(t)
+	node := newFakeExecNode(t, h, srv.URL, "desk")
+	var got *v1.AgentCommand_FileOp
+	node.mu.Lock()
+	node.file = func(c *v1.AgentCommand_FileOp) *v1.FileResult {
+		got = c
+		return &v1.FileResult{Ok: true, Path: c.Path, Replacements: 1, Size: 34, Lines: 3}
+	}
+	node.mu.Unlock()
+	if _, err := callTool(t, h, "edit_file", map[string]any{
+		"node": "desk", "path": "/tmp/d.py", "old_string": "    a = 1", "new_string": "    a = 11",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if got == nil {
+		t.Fatal("the edit never reached the device")
+	}
+	if got.OldString != "    a = 1" {
+		t.Errorf("old_string reached the device as %q, want it untouched", got.OldString)
+	}
+	if got.NewString != "    a = 11" {
+		t.Errorf("new_string reached the device as %q, want it untouched", got.NewString)
+	}
+}
+
 func TestAFailedEditComesBackAsAnErrorAModelCanAct0n(t *testing.T) {
 	h, srv := newTestHubWith(t)
 	node := newFakeExecNode(t, h, srv.URL, "desk")
