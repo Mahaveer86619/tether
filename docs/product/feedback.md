@@ -53,11 +53,54 @@ Off unless the user sets both `-feedback-repo owner/repo` and
 issue labelled `agent-feedback` and its kind, and the issue URL is recorded
 against it. Without both, feedback stays on the hub.
 
+## Issue housekeeping
+
+A tracker nobody tidies stops being worth reading, and a tracker an agent files
+into fills up fast. Once a week, on the same day as the review, a session reads
+every open issue, checks each against the code that is checked out, and gives a
+verdict through `resolve_issue`:
+
+| verdict | what happens |
+|---|---|
+| `confirmed` | labelled `confirmed`, **stays open** |
+| `duplicate` | commented with `duplicate_of`, closed as *not planned* |
+| `fixed` | commented with the file or test that fixes it, closed as *completed* |
+| `not_an_issue` | commented, closed as *not planned* |
+| `needs_info` | labelled `needs-info`, **stays open** |
+
+Every verdict is commented on the issue publicly, in the session's own words,
+for whoever opened it. `housekeep_issues` and `POST /api/v1/issues/housekeeping`
+run the pass now.
+
+### The limits are in code, not in the prompt
+
+The brief asks; these refuse.
+
+- **The hub holds the token.** A session triaging issues never sees it: it
+  calls `list_issues` and `resolve_issue`, and the hub talks to GitHub. The
+  token cannot leave in a transcript.
+- **`keep` is an absolute veto.** An issue carrying that label is refused
+  before anything is commented, whatever the verdict says.
+- **At most 15 closes in a pass.** More than that is a sign the pass went
+  wrong, not that the tracker was that dirty. Confirming still works after
+  the cap, so the triage can finish.
+- **A verdict needs a reason**, and a duplicate needs `duplicate_of`.
+- **Pull requests are left alone**, and an already-closed issue is refused.
+- Every action is in the audit log, and each closing comment says to reopen
+  if it is wrong — being reopened is the signal that the pass is miscalling
+  things.
+
+Closing is reversible; that is what makes this safe to run unattended. Filing
+is not, which is why it is the half that stays off by default.
+
 ## Flags
 
 ```
 -feedback-review          run the weekly review (default true)
 -feedback-review-day      which day (default Saturday)
 -feedback-repo            owner/repo to file issues in (default: off)
-TETHER_FEEDBACK_TOKEN     the token to file them with
+-issue-housekeeping       triage that repo's open issues weekly (default true)
+TETHER_FEEDBACK_TOKEN     the token to file and triage with
 ```
+
+The token needs `issues: write` on that repository and nothing else.

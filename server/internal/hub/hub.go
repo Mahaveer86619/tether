@@ -75,6 +75,10 @@ type Config struct {
 	// an issue on a public repository cannot be taken back.
 	FeedbackRepo  string
 	FeedbackToken string
+	// Triage the repository's open issues once a week: confirm what is real,
+	// close what is a duplicate, fixed or not an issue. Needs FeedbackRepo
+	// and FeedbackToken; see docs/product/feedback.md for what it may do.
+	IssueHousekeeping bool
 }
 
 type client struct {
@@ -175,6 +179,12 @@ type Hub struct {
 	nodeWait map[string]chan any
 	// When the weekly feedback review last ran, see feedback.go.
 	lastReviewMs int64
+	// When the weekly issue housekeeping last ran, and how many issues the
+	// pass running now has closed, see housekeeping.go.
+	lastHousekeepMs int64
+	closedThisPass  int
+	// The GitHub API's address; empty is the real one, set in tests.
+	ghBase string
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it

@@ -258,6 +258,7 @@ var routePolicy = map[string]routeCheck{
 	"GET /api/v1/feedback":                      admin,
 	"POST /api/v1/feedback":                     anyone,
 	"POST /api/v1/feedback/review":              admin,
+	"POST /api/v1/issues/housekeeping":          admin,
 	"POST /api/v1/rules":                        admin,
 	"PUT /api/v1/rules/{id}":                    admin,
 	"DELETE /api/v1/rules/{id}":                 admin,

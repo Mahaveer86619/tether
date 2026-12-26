@@ -374,6 +374,7 @@ func init() {
 	}
 	mcpTools = append(mcpTools, runTools...)
 	mcpTools = append(mcpTools, feedbackTools...)
+	mcpTools = append(mcpTools, issueTools...)
 	mcpTools = append(mcpTools, jobTools...)
 }
 

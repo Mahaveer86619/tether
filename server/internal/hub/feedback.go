@@ -1,13 +1,13 @@
 package hub
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -158,6 +158,15 @@ func (h *Hub) feedbackRoutes(mux *http.ServeMux) {
 		}
 		writePlainJSON(w, f)
 	}))
+	// Runs the issue triage now instead of waiting for the weekly one.
+	mux.HandleFunc("POST /api/v1/issues/housekeeping", h.authed(func(w http.ResponseWriter, r *http.Request) {
+		run, err := h.housekeep("the user asked")
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writePlainJSON(w, run)
+	}))
 	// Runs the review now instead of waiting for the weekly one.
 	mux.HandleFunc("POST /api/v1/feedback/review", h.authed(func(w http.ResponseWriter, r *http.Request) {
 		rep, err := h.reviewFeedback("the user asked")
@@ -284,6 +293,7 @@ func (h *Hub) feedbackLoop(ctx context.Context) {
 			return
 		case now := <-t.C:
 			h.maybeReview(now)
+			h.maybeHousekeep(now)
 		}
 	}
 }
@@ -321,10 +331,8 @@ const defaultReviewDay = "Saturday"
 // set a repository and a token. Off unless both are set: an issue is public
 // if the repository is, and cannot be taken back once it is indexed.
 func (h *Hub) fileFeedback(f feedback) {
-	h.mu.Lock()
-	repo, token := h.cfg.FeedbackRepo, h.cfg.FeedbackToken
-	h.mu.Unlock()
-	if repo == "" || token == "" {
+	g := h.github()
+	if g == nil {
 		return
 	}
 	var body strings.Builder
@@ -336,37 +344,11 @@ func (h *Hub) fileFeedback(f feedback) {
 	fmt.Fprintf(&body, ", severity %s, reported by %s on %s.\nPaths, device names and anything that looked like a secret were masked before this left the hub.\n",
 		f.Severity, f.By, time.UnixMilli(f.Ms).Format(time.RFC3339))
 
-	payload, err := json.Marshal(map[string]any{
-		"title":  "[" + f.Kind + "] " + f.Title,
-		"body":   body.String(),
-		"labels": []string{"agent-feedback", f.Kind},
-	})
-	if err != nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := ghContext()
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.github.com/repos/"+repo+"/issues", bytes.NewReader(payload))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	issue, err := g.createIssue(ctx, "["+f.Kind+"] "+f.Title, body.String(), []string{feedbackLabel, f.Kind})
 	if err != nil {
 		h.log.Warn("file feedback", "id", f.ID, "err", err)
-		return
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusCreated {
-		h.log.Warn("file feedback", "id", f.ID, "status", res.Status)
-		return
-	}
-	var out struct {
-		HTMLURL string `json:"html_url"`
-	}
-	if json.NewDecoder(res.Body).Decode(&out) != nil || out.HTMLURL == "" {
 		return
 	}
 	h.mu.Lock()
@@ -374,11 +356,12 @@ func (h *Hub) fileFeedback(f feedback) {
 	list := h.feedbackList()
 	for i := range list {
 		if list[i].ID == f.ID {
-			list[i].Issue = out.HTMLURL
+			list[i].Issue = issue.HTMLURL
 		}
 	}
 	if err := h.saveFeedback(list); err != nil {
 		h.log.Warn("record filed feedback", "id", f.ID, "err", err)
 	}
-	h.log.Info("feedback filed", "id", f.ID, "issue", out.HTMLURL)
+	h.audit("feedback", "issue", strconv.Itoa(issue.Number), "filed "+f.ID+" as "+issue.HTMLURL, true)
+	h.log.Info("feedback filed", "id", f.ID, "issue", issue.HTMLURL)
 }
