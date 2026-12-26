@@ -23,6 +23,7 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 | [app-audit.md](product/app-audit.md) | Every thing the app does today, by screen, where it goes in the rebuild, and what is missing |
 | [ui-design.md](design/ui-design.md) | Review of the design team's first designs: what we adopt, change and drop, the structure we build, the decisions needed, and the brief to send back |
 | [ui-overhaul.md](design/ui-overhaul.md) | The pass over every screen before 1.0: the rules, the screen list, the shared parts, the run card |
+| [feedback.md](product/feedback.md) | How the agents working through Tether say what it is like to use, what is masked, and the weekly review that turns it into changes you approve |
 | [pipeline.md](product/pipeline.md) | What to build next, in order, with sizes, dependencies and the decisions needed from you |
 | [roadmap.md](product/roadmap.md) | Milestones and what "done" means for each |
 

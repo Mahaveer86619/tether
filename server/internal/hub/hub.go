@@ -66,6 +66,19 @@ type Config struct {
 	NotifyBodiesOnTunnel bool
 	// Where the second brain's MCP server listens (tether-brain serve), if there is one.
 	BrainURL string
+	// Run the feedback review once a week, on FeedbackReviewDay (Saturday by
+	// default). It only ever writes a report for the user to approve.
+	FeedbackReview    bool
+	FeedbackReviewDay string
+	// Where to file each piece of feedback as an issue, "owner/repo", and the
+	// token to do it with. Both empty (the default) keeps feedback on the hub:
+	// an issue on a public repository cannot be taken back.
+	FeedbackRepo  string
+	FeedbackToken string
+	// Triage the repository's open issues once a week: confirm what is real,
+	// close what is a duplicate, fixed or not an issue. Needs FeedbackRepo
+	// and FeedbackToken; see docs/product/feedback.md for what it may do.
+	IssueHousekeeping bool
 }
 
 type client struct {
@@ -164,6 +177,14 @@ type Hub struct {
 	jobSecretVals map[string]map[string]string
 	// Commands waiting for one node's answer, by command id, see nodeask.go.
 	nodeWait map[string]chan any
+	// When the weekly feedback review last ran, see feedback.go.
+	lastReviewMs int64
+	// When the weekly issue housekeeping last ran, and how many issues the
+	// pass running now has closed, see housekeeping.go.
+	lastHousekeepMs int64
+	closedThisPass  int
+	// The GitHub API's address; empty is the real one, set in tests.
+	ghBase string
 
 	update       *v1.UpdateManifest     // the newest release known
 	agentUpdates map[string]agentUpdate // node -> the update last asked of it
@@ -307,6 +328,7 @@ func (h *Hub) Run(ctx context.Context) {
 	go h.updateLoop(ctx)
 	go h.historyLoop(ctx)
 	go h.tailnetLoop(ctx)
+	go h.feedbackLoop(ctx)
 	h.runCtx.Store(&ctx)
 	t := time.NewTicker(flushInterval)
 	defer t.Stop()

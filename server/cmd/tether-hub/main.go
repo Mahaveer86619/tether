@@ -44,6 +44,10 @@ func main() {
 	tunneldName := flag.String("tunneld-name", "tether-notify", "the notification tunnel's name in tunneld")
 	brainURL := flag.String("brain", "", "where the second brain's MCP server listens (tether-brain serve), e.g. http://127.0.0.1:7433; the hub serves it at /brain/mcp")
 	notifyBodies := flag.Bool("notify-bodies", false, "send notification text through the tunnel too; the tunnel's operator can read it")
+	feedbackReview := flag.Bool("feedback-review", true, "once a week, read the feedback agents gave about Tether and write an Insights report to approve")
+	feedbackDay := flag.String("feedback-review-day", "Saturday", "which day the weekly feedback review runs")
+	feedbackRepo := flag.String("feedback-repo", "", "file each piece of feedback as an issue in this owner/repo; off unless set, and needs TETHER_FEEDBACK_TOKEN")
+	housekeeping := flag.Bool("issue-housekeeping", true, "once a week, triage -feedback-repo's open issues: confirm the genuine ones, close duplicates and what is already fixed")
 	flag.Parse()
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -92,7 +96,10 @@ func main() {
 
 	h, err := hub.New(hub.Config{Token: token, Version: version.Version, Log: log, CertFingerprint: fp, TrustTailnet: *trustTailnet, TrustTailnetLogins: splitLogins(*trustLogins), DataDir: filepath.Dir(*dbPath),
 		UpdatesDir: *updatesDir, UpdateFeed: *updateFeed, AutoUpdateAgents: *autoAgents,
-		HistoryRedact: *redact, HistoryKeepDays: *keepDays, HistoryMaxMB: *maxMB, NotifyBodiesOnTunnel: *notifyBodies, BrainURL: *brainURL}, st)
+		HistoryRedact: *redact, HistoryKeepDays: *keepDays, HistoryMaxMB: *maxMB, NotifyBodiesOnTunnel: *notifyBodies, BrainURL: *brainURL,
+		FeedbackReview: *feedbackReview, FeedbackReviewDay: *feedbackDay,
+		FeedbackRepo: *feedbackRepo, FeedbackToken: os.Getenv("TETHER_FEEDBACK_TOKEN"),
+		IssueHousekeeping: *housekeeping}, st)
 	if err != nil {
 		log.Error("start hub", "err", err)
 		os.Exit(1)

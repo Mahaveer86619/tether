@@ -129,7 +129,8 @@ func (h *Hub) mcpStartJob(caller identity, args map[string]any) (string, error) 
 	if err != nil {
 		return "", opErr(err)
 	}
-	return fmt.Sprintf("Started job %s on %s. Follow it with wait_for_job, job_status and job_logs.", j.Id, j.Spec.Node), nil
+	return jsonText(map[string]any{"id": j.Id, "node": j.Spec.Node, "name": j.Spec.Name,
+		"note": "Follow it with wait_for_job, job_status and job_logs, passing id."})
 }
 
 func (h *Hub) mcpJobStatus(caller identity, args map[string]any) (string, error) {

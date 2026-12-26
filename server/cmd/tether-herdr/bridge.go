@@ -15,8 +15,7 @@ import (
 const bridgeVersion = "dev"
 
 var (
-	chatCreated = regexp.MustCompile(`Created chat (\S+) with lead session (\S+) on (.+)\.`)
-	taskLine    = regexp.MustCompile(`Task (\S+), session (\S+)`)
+	taskLine = regexp.MustCompile(`Task (\S+), session (\S+)`)
 )
 
 type sessionMapping struct {
@@ -132,17 +131,20 @@ func (b *bridge) observe(ctx context.Context, tool string, args map[string]any, 
 	}
 	switch tool {
 	case "create_chat":
-		m := chatCreated.FindStringSubmatch(text)
-		if len(m) != 4 {
+		v := jsonObject(text)
+		chat, _ := v["chat"].(string)
+		session, _ := v["session"].(string)
+		if chat == "" || session == "" {
 			return
 		}
-		b.remember(m[2], sessionMapping{chat: m[1], profile: str(args, "profile"), model: str(args, "model"), node: m[3]})
-		b.report(ctx, m[2], "working", "Tether chat "+m[1], map[string]string{
-			"tether_chat": m[1], "tether_session": m[2], "tether_node": m[3],
+		node, _ := v["node"].(string)
+		b.remember(session, sessionMapping{chat: chat, profile: str(args, "profile"), model: str(args, "model"), node: node})
+		b.report(ctx, session, "working", "Tether chat "+chat, map[string]string{
+			"tether_chat": chat, "tether_session": session, "tether_node": node,
 			"tether_profile": firstNonEmpty(str(args, "profile"), "claude-main"),
 			"tether_model":   str(args, "model"),
 		})
-		b.watch(ctx, "chat-watch", m[1], m[1])
+		b.watch(ctx, "chat-watch", chat, chat)
 	case "delegate_task":
 		v := jsonObject(text)
 		session, _ := v["session"].(string)

@@ -235,7 +235,7 @@ func TestAGPUJobGoesToTheMachineWithOneAndTheLeadIsTold(t *testing.T) {
 		Gpus: []*v1.Gpu{{Name: "NVIDIA GeForce RTX 4090", MemoryBytes: 24 << 30}}, MemoryBytes: 64 << 30, Cpus: 16})
 
 	_, m := rpc(t, srv, "secret", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"start_job","arguments":{"cwd":"/work","command":"python train.py","needs_gpu":true}}}`)
-	if text := toolText(t, m); !strings.Contains(text, "on desk") {
+	if text := toolText(t, m); !strings.Contains(text, `"node": "desk"`) {
 		t.Fatalf("start_job: %s", text)
 	}
 	waitUntil(t, "the desk to get the job", func() bool { return len(desk.commands()) == 1 })
