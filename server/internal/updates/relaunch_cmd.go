@@ -17,6 +17,17 @@ import (
 // (the task is registered MultipleInstances=IgnoreNew). That same setting is
 // what makes retrying safe — Task Scheduler will never start a second agent
 // alongside the first, so an extra /Run after a successful one does nothing.
+// relaunchFlags is CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW.
+//
+// DETACHED_PROCESS is deliberately *not* here. Windows ignores
+// CREATE_NO_WINDOW when DETACHED_PROCESS is set, so the helper got no console
+// at all and Windows gave it a fresh, visible one the moment `ping` wrote to
+// it. A terminal appeared on the user's screen; closing it — the natural
+// thing to do — killed the helper before it reached `schtasks /Run`, and the
+// agent never came back (#96). A child outlives its parent on Windows
+// anyway, so detaching bought nothing.
+const relaunchFlags = 0x00000200 | 0x08000000
+
 const (
 	relaunchTries = 3
 	// `ping -n N` waits N-1 seconds: the first reply is immediate.

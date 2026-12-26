@@ -2,6 +2,14 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.2.2
+
+- **A Windows agent that updates itself really does start again now, and this time the cause is proven.** The restart ran `schtasks /Run /TN "Tether Agent"` through `exec.Command("cmd", "/c", …)`, which makes Go escape the argument — and cmd.exe does not read Go's escaping. schtasks got `Invalid argument/option - 'Agent"'` and did nothing, on **every** relaunch, before and after 1.1.2. Nothing ever saw that error because the helper's output goes nowhere. The command line is now passed as written through `SysProcAttr.CmdLine`. ([#96](https://github.com/Mahaveer86619/tether/issues/96))
+- **The restart no longer opens a terminal on your screen.** It was spawned with `DETACHED_PROCESS`, and Windows ignores `CREATE_NO_WINDOW` when that is set, so the helper had no console and Windows gave it a fresh visible one the moment `ping` wrote to it. A black window appeared, and closing it — the natural thing to do — killed the restart before it got anywhere. `DETACHED_PROCESS` is gone; a child outlives its parent on Windows regardless.
+- **The restart says what it did.** `restart scheduled` with the pid and the exact command line, so a device going quiet after an update leaves something to read instead of nothing.
+
+The 1.1.2 note said this was fixed. It was not: swapping `timeout` for `ping` removed a real second-order problem and left the quoting underneath it untouched. The tests now pin the quoting, the absence of `DETACHED_PROCESS`, and that the helper outlives the process that started it.
+
 ## 1.2.1
 
 - **`edit_file` no longer doubles the indentation of what it writes.** An indented `old_string` was trimmed on the way out of the hub while `new_string` was passed through untouched, so the trimmed text matched *inside* the line's own indentation and the replacement landed after it: `    a = 1` became `        a = 11`. It reported success either way, which made it quietly dangerous in Python and YAML — an edit that looks applied and is not valid. Both sides now cross untouched, with a test that pins the whitespace reaching the device.
