@@ -31,6 +31,20 @@ func TestTheRestartIsAskedForMoreThanOnce(t *testing.T) {
 	}
 }
 
+// The helper must never be visible. It was: DETACHED_PROCESS makes Windows
+// ignore CREATE_NO_WINDOW, so `ping` writing output opened a console window,
+// and closing that window killed the restart before it ran (#96).
+func TestTheRestartHelperCannotShowAWindow(t *testing.T) {
+	const detachedProcess = 0x00000008
+	if relaunchFlags&detachedProcess != 0 {
+		t.Fatalf("DETACHED_PROCESS is set (flags 0x%X): it makes Windows ignore CREATE_NO_WINDOW", relaunchFlags)
+	}
+	const createNoWindow = 0x08000000
+	if relaunchFlags&createNoWindow == 0 {
+		t.Errorf("CREATE_NO_WINDOW is not set (flags 0x%X): the helper would be seen", relaunchFlags)
+	}
+}
+
 func TestTheRestartNamesTheTaskTheInstallerRegisters(t *testing.T) {
 	if !strings.Contains(relaunchCommand(), `/TN "Tether Agent"`) {
 		t.Fatalf("the restart does not name the installed task: %q", relaunchCommand())
