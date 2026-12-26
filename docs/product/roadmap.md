@@ -2,16 +2,22 @@
 
 Each milestone ends with something usable. For the state of every feature today, see [features.md](features.md); this page is the order and the meaning of "done".
 
-## Before 1.0
+## Where this is now
 
-M0 to M5 below are mostly built. The v1 direction is now [core-first](../plans/core-first-v1.md): core is the MVP on every device, the apps are optional, Herdr is an external client, and core-owned token routing gates full v1. What stands between here and 1.0 is, in order:
+**Core shipped 1.0 and is on 1.2.0.** Core-first ([core-first-v1.md](../plans/core-first-v1.md)) is what happened: core is the product on every device, the Flutter app is discontinued, OpenCode is the client, and Herdr is an external client. Core and app release tracks are split and CI tags each independently ([releasing.md](../operations/releasing.md)).
 
-1. **Core-first foundation:** hub-owned chat creation, main Claude Code agent with parallel Antigravity/OpenCode sub-agents, core-owned provider ranking/budgets/fallback, and a Herdr bridge ([issues #41-46](https://github.com/Mahaveer86619/tether/milestone/1)).
-2. **Finish what is half done:** the run card, following a remote session live in its chat, history views in the app, uploads from the Home box in the background (the list is in [features.md](features.md)).
-3. **The UI overhaul:** every screen, one pass, against shared rules ([ui-overhaul.md](../design/ui-overhaul.md)); the app is an optional view but still needs this pass.
-4. **The 1.0 features that are still new**, specified in [v1-spec.md](v1-spec.md): terminal mode, deliverables (files and builds in the chat), previews and interactive guides, notifications, first-run setup, skill choice and security. The design team draws from that spec; the engine work goes ahead in parallel ([pipeline.md](pipeline.md#while-the-design-team-works)).
-5. **Clean removal** of data and of Tether ([uninstall.md](../plans/uninstall.md)).
-6. **Split core/app release tracks** and CI that can tag each independently ([releasing.md](../operations/releasing.md)).
+M0 to M5 below are the history of how it got here; several describe the Flutter app and are kept for the record, not as work to do.
+
+What is open now, in order:
+
+1. **The OpenCode bridge:** the agent registers the hub's MCP and the brain with OpenCode on each device, and can run an OpenCode session as a worker ([#71](https://github.com/Mahaveer86619/tether/issues/71)); `start_session` then starts OpenCode sessions, not only Claude Code ([#79](https://github.com/Mahaveer86619/tether/issues/79)).
+2. **Identity before phone control:** each Tailscale login gets its own least-privilege user ([#82](https://github.com/Mahaveer86619/tether/issues/82)), which blocks the always-on-device and phone work ([#80](https://github.com/Mahaveer86619/tether/issues/80), [#83](https://github.com/Mahaveer86619/tether/issues/83)).
+3. **Workspaces:** one per project directory, with sync and offline catch-up ([#61](https://github.com/Mahaveer86619/tether/issues/61), [#62](https://github.com/Mahaveer86619/tether/issues/62)); this is also what gives the brain its memory scope ([#65](https://github.com/Mahaveer86619/tether/issues/65)).
+4. **Robustness and setup:** MCP auth modes, reconnects and limits ([#76](https://github.com/Mahaveer86619/tether/issues/76)), one-command installers and a doctor ([#64](https://github.com/Mahaveer86619/tether/issues/64)), an automated OpenCode–Tether acceptance test ([#77](https://github.com/Mahaveer86619/tether/issues/77)).
+5. **Simplification:** remove the chat object; sessions are the unit ([#72](https://github.com/Mahaveer86619/tether/issues/72)).
+6. **Clean removal** of data and of Tether ([uninstall.md](../plans/uninstall.md)).
+
+The app-era items — the run card, history views, the screen-by-screen UI overhaul and the 1.0 app features in [v1-spec.md](v1-spec.md) — are **not being worked on**; they belong to the discontinued Flutter app.
 
 ## M0: Contract and fixtures
 

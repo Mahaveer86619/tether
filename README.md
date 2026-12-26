@@ -119,7 +119,9 @@ docs/        product, architecture, design, plans, operations   → docs/README.
 
 ## Status
 
-Version 0.18, working end to end on the author's setup: a Windows laptop, a home server and a phone. Chats, sessions across machines, approvals, remote projects, files of any size, the second brain, signed in-app updates and a connection doctor are built. A pass over every screen before 1.0 is planned in [docs/design/ui-overhaul.md](docs/design/ui-overhaul.md); see also the [roadmap](docs/product/roadmap.md).
+Version 1.2.0, running end to end on the author's setup: a Windows laptop and a home server on a Tailscale tailnet. Sessions across machines, jobs, approvals, remote projects, files of any size, the second brain, token budgets and self-updating agents are built. Since 1.1.0 an agent can also work on a device directly — `run`, `read_file`, `write_file`, `edit_file` and `wait_for`, each one call — and since 1.2.0 it can say what Tether is like to use, with a weekly review that turns that into changes you approve.
+
+The Flutter app is discontinued, so the screen-by-screen pass in [docs/design/ui-overhaul.md](docs/design/ui-overhaul.md) no longer applies; what is next is in the [roadmap](docs/product/roadmap.md) and the [pipeline](docs/product/pipeline.md).
 
 ## License
 
