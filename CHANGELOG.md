@@ -2,6 +2,14 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.3.1
+
+- **The skill router works at the size a library actually reaches.** With six packs installed — 161 skills — the ranking from 1.3.0 picked the wrong skill or none at all. Asking whether a form is usable with a screen reader offered two *Google Forms* recipes rather than the accessibility skill; "restart the postgres container" offered an animation skill; "summarise yesterday's standup notes" found the one skill named for standups and then rejected it.
+
+  Two causes, both invisible with a handful of learned skills. The score divided by the skill's own length, so a thorough skill lost to any terse one that shared a word — but a description is a list of the situations a skill is for, and a long one covers more requests, not fewer; that division is gone. And the bar was a share of the request, which does not change the ordering at all (the request's weight is the same for every skill) and only made the cut-off depend on how many words the user typed that appear nowhere in the library. It is now the evidence for the skill, measured against the rarest a word could be in *this* library, so it means the same thing for a user with six learned skills as for one with six packs.
+
+- **`list_skills` searches instead of returning everything.** It was handing back all 161 skills with their full trigger lists. It now takes `match` — what you are about to do — and returns the skills that fit, with the pack each came from, whether it has files of its own, and how many it left out. `GET /api/v1/skills` carries `pack`, `userOnly` and `files` too, so a list can show where a skill came from.
+
 ## 1.3.0
 
 - **Skill packs: skills from a git repository, available to every session, without paying for the ones that do not apply.** A pack is a repository checked out on the hub and pinned to a commit; each `SKILL.md` in it becomes a skill in the library, so a session on any device is offered the same ones. `list_skill_packs` and `sync_skill_packs` manage them, with `GET`/`POST`/`DELETE /api/v1/skillpacks` behind them. Packs sync at startup and daily.

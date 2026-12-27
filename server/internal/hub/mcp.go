@@ -72,10 +72,14 @@ var mcpTools []mcpTool
 func init() {
 	mcpTools = []mcpTool{
 		{
-			Name:        "list_skills",
-			Description: "List the skills Tether has learned from the user's repeated requests: name and when to use each. Read one with read_skill before doing a task it fits.",
-			InputSchema: schema(nil, nil),
-			Example:     `{}`,
+			Name: "list_skills",
+			Description: "List the skills Tether holds — learned from this user's repeated requests, and from skill packs — with what each is for and where it came from. " +
+				"Read one with read_skill before doing a task it fits. There are often more than are worth reading, so pass match to search them.",
+			InputSchema: schema(nil, map[string]string{
+				"match": "string: what you are about to do, to list only the skills that fit it; omit for all of them",
+				"pack":  "string: only the skills from this pack, by id from list_skill_packs",
+			}),
+			Example: `{"match":"the page jumps when images load"}`,
 			call:        (*Hub).mcpListSkills,
 		},
 		{

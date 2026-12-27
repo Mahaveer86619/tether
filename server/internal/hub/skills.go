@@ -131,10 +131,17 @@ type skillSummary struct {
 	Source      string `json:"source"`
 	Version     int    `json:"version"`
 	UpdatedMs   int64  `json:"updatedMs"`
+	// Where it came from, for a list that mixes the user's own skills with
+	// a few packs' worth of someone else's.
+	Pack     string `json:"pack,omitempty"`
+	UserOnly bool   `json:"userOnly,omitempty"`
+	Files    int    `json:"files,omitempty"`
 }
 
 func summarize(s skills.Skill) skillSummary {
-	return skillSummary{Name: s.Name, Description: s.Description, Status: s.Status, Mutating: s.Mutating, Source: s.Source, Version: s.Latest().N, UpdatedMs: s.UpdatedM}
+	return skillSummary{Name: s.Name, Description: s.Description, Status: s.Status, Mutating: s.Mutating,
+		Source: s.Source, Version: s.Latest().N, UpdatedMs: s.UpdatedM,
+		Pack: s.Pack, UserOnly: s.UserOnly, Files: len(s.Files)}
 }
 
 func skillError(w http.ResponseWriter, err error) {
@@ -284,16 +291,61 @@ func (h *Hub) activeSkillsPrompt(request string) string {
 
 // ---- hub MCP tools ----
 
-func (h *Hub) mcpListSkills(caller identity, _ map[string]any) (string, error) {
+// skillsListed caps an unfiltered list. With packs installed there can be
+// hundreds, and a model that asked what exists wants to see that rather
+// than be handed every trigger line in the library.
+const skillsListed = 60
+
+func (h *Hub) mcpListSkills(caller identity, args map[string]any) (string, error) {
 	active, err := h.lib().Active()
 	if err != nil {
 		return "", err
 	}
+	if pack := str(args, "pack"); pack != "" {
+		var keep []skills.Skill
+		for _, s := range active {
+			if s.Pack == pack {
+				keep = append(keep, s)
+			}
+		}
+		active = keep
+	}
+	total := len(active)
+	note := ""
+	if match := str(args, "match"); match != "" {
+		var keep []skills.Skill
+		for _, m := range skills.Rank(match, active, skillsListed) {
+			keep = append(keep, m.Skill)
+		}
+		if len(keep) == 0 {
+			return fmt.Sprintf("None of Tether's %d skills are about that. Carry on without one.", total), nil
+		}
+		active, note = keep, fmt.Sprintf("%d of %d skills fit that; the rest are not about it.", len(keep), total)
+	} else if len(active) > skillsListed {
+		active = active[:skillsListed]
+		note = fmt.Sprintf("The first %d of %d. Pass match to search the rest.", skillsListed, total)
+	}
+
 	out := []map[string]any{}
 	for _, s := range active {
-		out = append(out, map[string]any{"name": s.Name, "description": s.Description, "changes_things": s.Mutating, "version": s.Latest().N})
+		m := map[string]any{"name": s.Name, "description": clip(s.Description, skillTriggerClip),
+			"changes_things": s.Mutating, "version": s.Latest().N}
+		if s.Pack != "" {
+			m["pack"] = s.Pack
+		}
+		if s.UserOnly {
+			m["ask_for_by_name"] = true
+		}
+		if len(s.Files) > 0 {
+			m["files"] = len(s.Files)
+		}
+		out = append(out, m)
 	}
-	return jsonText(out)
+	body, err := jsonText(out)
+	if err != nil || note == "" {
+		return body, err
+	}
+	return note + "\n" + body, nil
 }
 
 func (h *Hub) mcpReadSkill(caller identity, args map[string]any) (string, error) {

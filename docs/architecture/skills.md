@@ -21,13 +21,40 @@ must be able to use the right one and must not pay for the rest.
 1. **The prompt carries names and trigger lines, never the steps.** When a
    chat starts, the hub ranks the skills against the request and puts **at
    most three** in the system prompt, one line each. With no request to go
-   on it lists a few. The ranking is TF-IDF cosine over each skill's name,
-   description and source, weighted so common words like "build" do not
-   match everything — `internal/skills/router.go`. No model, nothing leaves
-   the hub.
-2. **A request that fits nothing is offered nothing.** The ranker has a
-   minimum score; below it a skill is not mentioned. "What is the capital of
-   France" gets one line saying skills exist and `list_skills` lists them.
+   on it lists a few. No model, nothing leaves the hub.
+2. **A request that fits nothing is offered nothing.** "What is the capital
+   of France" gets one line saying skills exist and `list_skills` lists them.
+3. **`list_skills` is a search, not a dump.** With packs installed there are
+   hundreds; it takes `match` and returns the ones that fit, says how many
+   it left out, and caps an unfiltered list.
+
+### How the ranking works, and why it is not a cosine
+
+`internal/skills/router.go`. Each word of the request is weighted by how
+rare it is across the skills, so "build" counts for little; a skill scores
+the share of that weight it accounts for, with a word's contribution
+saturating so repetition cannot run away with it.
+
+Two decisions in it are worth knowing, because both were wrong first and
+only showed up once the library was large:
+
+- **No length normalisation.** A cosine divides by the document's length,
+  which rewards a terse skill over a thorough one. But a skill's
+  description is a list of the situations it is for, so a long one covers
+  *more* requests, not fewer. With packs installed, a 700-word trigger list
+  lost every time to a one-line recipe that happened to share a word:
+  "is this form usable with a screen reader" matched *Google Forms*
+  recipes rather than the accessibility skill.
+- **The bar is evidence, not share of the sentence.** Ordering is the same
+  either way — the request's total weight is identical for every skill — so
+  the only thing a share changes is the cut-off, and it makes that cut-off
+  depend on how many words the user happened to type that appear nowhere in
+  the library. "Summarise yesterday's standup notes" matched the standup
+  skill on the only word that could ever have identified it, and was then
+  rejected for the other three. Words in no skill at all are dropped, and
+  what remains is measured against the rarest a word could be *here*, so
+  the bar means the same for a user with six learned skills and for one
+  with six packs.
 3. **The steps are read on demand.** `read_skill` returns the whole text,
    and only then. A 40 KB skill costs nothing until it is the right one.
 4. **Its references are read on demand too.** A skill's text points at its
