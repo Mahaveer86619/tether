@@ -124,6 +124,48 @@ func TestReadSkillPointsAtTheFilesTheSkillBringsAndReadSkillFileOpensThem(t *tes
 	}
 }
 
+// With packs installed the library is far too big to hand over whole, so
+// list_skills is a search, and says what it left out.
+func TestListSkillsSearchesRatherThanDumpingTheWholeLibrary(t *testing.T) {
+	h, _ := newTestHubWith(t)
+	root := t.TempDir()
+	writeSkill(t, filepath.Join(root, "fix-layout-shift"), "fix-layout-shift",
+		"Fix interfaces that move when they shouldn't: content that jumps as fonts or images arrive.")
+	writeSkill(t, filepath.Join(root, "write-swift"), "write-swift",
+		"Write modern Swift well: value types, concurrency, actors, generics and Swift Testing.")
+	installPack(t, h, "testpack", root)
+
+	got, err := callTool(t, h, "list_skills", map[string]any{"match": "the page jumps about as the images load"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "fix-layout-shift") {
+		t.Errorf("the skill that fits was not listed: %q", got)
+	}
+	if strings.Contains(got, "write-swift") {
+		t.Errorf("an unrelated skill was listed: %q", got)
+	}
+	if !strings.Contains(got, "testpack") {
+		t.Errorf("a listed skill should say which pack it came from: %q", got)
+	}
+
+	none, err := callTool(t, h, "list_skills", map[string]any{"match": "rebook my delayed flight"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(none, "fix-layout-shift") || strings.Contains(none, "write-swift") {
+		t.Errorf("a search matching nothing should list nothing: %q", none)
+	}
+
+	all, err := callTool(t, h, "list_skills", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(all, "fix-layout-shift") || !strings.Contains(all, "write-swift") {
+		t.Errorf("without a match it still lists them: %q", all)
+	}
+}
+
 func TestAddingAPackChecksItAndNamesItFromTheRepo(t *testing.T) {
 	h, _ := newTestHubWith(t)
 	p, err := h.addPack(skillpacks.Pack{Repo: "https://github.com/owner/some-skills.git"})
