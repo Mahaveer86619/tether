@@ -167,7 +167,7 @@ func TestTheChatLeadIsToldWhichSkillsItHas(t *testing.T) {
 	}
 	postChat(t, srv, "/api/v1/chats", `{"prompt":"what is the capital of France","target":{"mode":"claude"}}`)
 	p = nextCommand(t, agent, ctx, isStart).GetStart().SystemPrompt
-	if strings.Contains(p, "v2-sync-progress") || !strings.Contains(p, "1 learned skills in all; list_skills") {
+	if strings.Contains(p, "v2-sync-progress") || !strings.Contains(p, "1 skills in all; list_skills") {
 		t.Fatalf("a skill that doesn't fit is left out, with a pointer to the rest: %q", p)
 	}
 }

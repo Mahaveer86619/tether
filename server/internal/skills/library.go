@@ -35,10 +35,24 @@ type Skill struct {
 	// Mutating is true if a step changes something, so the owner knows before
 	// approving, and Claude knows to ask.
 	Mutating bool `json:"mutating"`
-	// Source is the request it was learned from.
+	// Source is the request it was learned from, or where a pack's copy came
+	// from.
 	Source   string    `json:"source"`
 	Versions []Version `json:"versions"`
 	UpdatedM int64     `json:"updatedMs"`
+
+	// Pack names the skill pack this came from; empty for a skill learned
+	// from the user. See internal/skillpacks.
+	Pack string `json:"pack,omitempty"`
+	// Dir is the skill's folder on the hub, which holds the files its text
+	// refers to; Rel is the same path as a person reads it.
+	Dir string `json:"dir,omitempty"`
+	Rel string `json:"rel,omitempty"`
+	// Files are its sibling files, relative to Dir.
+	Files []string `json:"files,omitempty"`
+	// UserOnly skills are never offered to a model by itself: the user asks
+	// for them by name. A router, a picker, a "teach me" routine.
+	UserOnly bool `json:"userOnly,omitempty"`
 }
 
 // Latest is the version in use.
@@ -100,7 +114,14 @@ func (l *Library) put(s Skill, now int64) error {
 			return nil
 		}
 	}
-	idx, _ := json.Marshal(append(names, s.Name))
+	return l.putNames(append(names, s.Name))
+}
+
+func (l *Library) putNames(names []string) error {
+	idx, err := json.Marshal(names)
+	if err != nil {
+		return err
+	}
 	return l.kv.Put(indexKey, idx)
 }
 
@@ -139,6 +160,21 @@ func (l *Library) Active() ([]Skill, error) {
 	var out []Skill
 	for _, s := range all {
 		if s.Status == statusActive {
+			out = append(out, s)
+		}
+	}
+	return out, err
+}
+
+// Offerable returns the skills the hub may put in front of a model by
+// itself: the active ones, less those marked user-only. A router or a
+// picker is for the user to ask for by name; offering it unasked just
+// spends context on a menu nobody opened.
+func (l *Library) Offerable() ([]Skill, error) {
+	active, err := l.Active()
+	var out []Skill
+	for _, s := range active {
+		if !s.UserOnly {
 			out = append(out, s)
 		}
 	}

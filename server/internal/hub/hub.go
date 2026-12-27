@@ -334,6 +334,7 @@ func (h *Hub) Run(ctx context.Context) {
 	go h.historyLoop(ctx)
 	go h.tailnetLoop(ctx)
 	go h.feedbackLoop(ctx)
+	go h.packSyncLoop(ctx)
 	h.runCtx.Store(&ctx)
 	t := time.NewTicker(flushInterval)
 	defer t.Stop()
