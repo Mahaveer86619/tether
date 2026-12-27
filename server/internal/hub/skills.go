@@ -245,20 +245,25 @@ func (h *Hub) draftSkill(example string) (string, *opError) {
 // match them against.
 const skillsOffered = 8
 
+// skillTriggerClip caps one skill's line in the prompt. A pack's
+// descriptions are written as long trigger lists; the library keeps them
+// whole for the router, the prompt only needs enough to recognise one.
+const skillTriggerClip = 320
+
 // activeSkillsPrompt tells a lead session which skills it can use, or "".
 // With the request that starts the chat it offers the three that fit and
 // says the rest exist; without one it lists the first few. See
 // docs/architecture/agent-tools.md#3-choosing-skills-well.
 func (h *Hub) activeSkillsPrompt(request string) string {
-	active, err := h.lib().Active()
-	if err != nil || len(active) == 0 {
+	offerable, err := h.lib().Offerable()
+	if err != nil || len(offerable) == 0 {
 		return ""
 	}
-	const intro = "\n\nSkills Tether has learned from this user's repeated requests (tether tool read_skill gives the steps; follow one when it fits, and fix it with update_skill if a step is wrong)"
-	offer := active
+	const intro = "\n\nSkills Tether holds for this user — some learned from their repeated requests, some from skill packs (tether tool read_skill gives the whole text; follow one when it fits, and fix it with update_skill if a step is wrong)"
+	offer := offerable
 	if request != "" {
 		offer = nil
-		for _, m := range skills.Rank(request, active, 3) {
+		for _, m := range skills.Rank(request, offerable, 3) {
 			offer = append(offer, m.Skill)
 		}
 	} else if len(offer) > skillsOffered {
@@ -268,11 +273,11 @@ func (h *Hub) activeSkillsPrompt(request string) string {
 	if len(offer) > 0 {
 		b.WriteString(intro + ":")
 		for _, s := range offer {
-			b.WriteString("\n- " + s.Name + ": " + s.Description)
+			b.WriteString("\n- " + s.Name + ": " + clip(s.Description, skillTriggerClip))
 		}
 	}
-	if len(offer) < len(active) {
-		b.WriteString("\n\nTether has " + strconv.Itoa(len(active)) + " learned skills in all; list_skills shows them.")
+	if len(offer) < len(offerable) {
+		b.WriteString("\n\nTether has " + strconv.Itoa(len(offerable)) + " skills in all; list_skills shows them, and nothing above has to be used.")
 	}
 	return b.String()
 }
@@ -296,7 +301,15 @@ func (h *Hub) mcpReadSkill(caller identity, args map[string]any) (string, error)
 	if err != nil || s.Status != "active" {
 		return "", fmt.Errorf("no approved skill called %q; list_skills shows them", str(args, "name"))
 	}
-	return s.Latest().MD, nil
+	md := s.Latest().MD
+	// A packaged skill's text points at its own references. Those live on
+	// the hub, so say they exist and how to open one; without this the
+	// pointers in the text lead nowhere.
+	if len(s.Files) > 0 {
+		md = fmt.Sprintf("This skill comes with %d file(s). Read one with read_skill_file(name: %q, path: …) when the text below points at it:\n- %s\n\n---\n\n%s",
+			len(s.Files), s.Name, strings.Join(clipList(s.Files, 40), "\n- "), md)
+	}
+	return md, nil
 }
 
 func (h *Hub) mcpProposeSkill(caller identity, args map[string]any) (string, error) {

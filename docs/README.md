@@ -41,6 +41,7 @@ Start with [overview.md](product/overview.md) for what Tether is made of and how
 | [devices.md](architecture/devices.md) | The device registry: node state (online, offline, catching up) from heartbeats, and Tailscale read only in the background |
 | [security.md](architecture/security.md) | Trust boundaries, auth, sandboxing, approvals |
 | [jobs.md](architecture/jobs.md) | Jobs: processes agents supervise (stop, pause, resume, logs, secrets), and device hardware |
+| [skills.md](architecture/skills.md) | Skills and skill packs: where they come from, how a session is offered the right one without paying for the rest, and what a pack may not do |
 | [app.md](architecture/app.md) | The Flutter app: layers, error handling, caching, background sync, every view |
 
 ## Plans (designed, not built)

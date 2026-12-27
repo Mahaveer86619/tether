@@ -2,6 +2,16 @@
 
 Each release's section becomes its release notes and the notes the apps show. Keep the heading as `## X.Y.Z`.
 
+## 1.3.0
+
+- **Skill packs: skills from a git repository, available to every session, without paying for the ones that do not apply.** A pack is a repository checked out on the hub and pinned to a commit; each `SKILL.md` in it becomes a skill in the library, so a session on any device is offered the same ones. `list_skill_packs` and `sync_skill_packs` manage them, with `GET`/`POST`/`DELETE /api/v1/skillpacks` behind them. Packs sync at startup and daily.
+
+  What makes a hundred skills affordable is that the prompt never carries their steps. The hub ranks them against the request and puts **at most three** lines in it, name and trigger only; a request that matches nothing is offered nothing beyond one line saying `list_skills` exists. `read_skill` returns the whole text when, and only when, one turns out to fit. A skill's own references, checklists and scripts come with it and are opened by `read_skill_file` — until then a skill that points at its files is no longer pointing at nothing.
+
+  A skill marked `disable-model-invocation` — a router, a picker, a "show me three versions" — is kept, listed and readable by name, but never put in front of a model by itself. See [docs/architecture/skills.md](docs/architecture/skills.md).
+
+- **A pack cannot take anything from the user.** It never overwrites a skill the user wrote, never un-dismisses one they turned off, and removing a pack keeps any skill they had corrected, with its source rewritten to say why. A skill reads only its own folder: `read_skill_file` resolves the path *after* following symlinks, so a link committed in a repository cannot reach the rest of the hub's disk. Fixture directories are left out of the walk, because a pack's own tests often hold copies of real skills, and the same `SKILL.md` committed once per agent is imported once rather than twenty times.
+
 ## 1.2.2
 
 - **A Windows agent that updates itself really does start again now, and this time the cause is proven.** The restart ran `schtasks /Run /TN "Tether Agent"` through `exec.Command("cmd", "/c", …)`, which makes Go escape the argument — and cmd.exe does not read Go's escaping. schtasks got `Invalid argument/option - 'Agent"'` and did nothing, on **every** relaunch, before and after 1.1.2. Nothing ever saw that error because the helper's output goes nowhere. The command line is now passed as written through `SysProcAttr.CmdLine`. ([#96](https://github.com/Mahaveer86619/tether/issues/96))

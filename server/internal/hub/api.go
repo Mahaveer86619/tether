@@ -154,6 +154,7 @@ func (h *Hub) routes(mux *http.ServeMux) {
 	h.auditRoutes(mux)
 	h.notifyRoutes(mux)
 	h.skillLibraryRoutes(mux)
+	h.skillPackRoutes(mux)
 	h.rulesRoutes(mux)
 	h.projectRoutes(mux)
 	h.insightRoutes(mux)
